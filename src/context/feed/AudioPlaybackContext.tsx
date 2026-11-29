@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { FeedAudio } from "@/types/feed/feed";
 import { formatTimecode, getInitialSeconds, parseTimecode } from "@/lib/feed/audio-time";
+import { getFeedPreviewMuted, subscribeFeedPreviewMuted } from "@/lib/feed/preview-mute";
 
 export type AudioFeedContentType = "podcast" | "audiobook" | "music" | "audio";
 
@@ -115,7 +116,11 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
       return;
     }
     const element = new Audio(url);
+    element.muted = getFeedPreviewMuted();
     fileRef.current = element;
+    const unsubscribeMute = subscribeFeedPreviewMuted(() => {
+      if (fileRef.current === element) element.muted = getFeedPreviewMuted();
+    });
     const start = audio.trim_start ?? 0;
     const place = () => {
       if (element.currentTime < start) element.currentTime = start;
@@ -140,6 +145,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     element.addEventListener("timeupdate", onTime);
     element.addEventListener("ended", onEnded);
     return () => {
+      unsubscribeMute();
       element.removeEventListener("loadedmetadata", place);
       element.removeEventListener("timeupdate", onTime);
       element.removeEventListener("ended", onEnded);
@@ -153,6 +159,7 @@ export function AudioPlaybackProvider({ children }: { children: ReactNode }) {
     const element = fileRef.current;
     if (!element || !audio?.audio_url) return;
     if (playing) {
+      element.muted = getFeedPreviewMuted();
       void element.play().catch(() => setPlaying(false));
     } else {
       element.pause();

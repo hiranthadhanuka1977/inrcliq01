@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { dateKeyFromBookingWhen } from "@/lib/calendar-date";
 
 export type InboxBooking = {
   id: string;
@@ -15,13 +16,31 @@ export type InboxBooking = {
   requestedForAt: string | null;
 };
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 function whenLabel(booking: InboxBooking) {
   const raw = booking.requestedForAt || booking.deliverBy;
   if (!raw) return "No date";
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const key = dateKeyFromBookingWhen(raw);
+  if (!key) return raw;
+  const [year, month, day] = key.split("-");
+  return `${MONTHS[Number(month) - 1]} ${Number(day)}, ${year}`;
 }
+
+type InboxFilter = "review" | "active" | "done" | "all";
+
+function bucket(status: string): Exclude<InboxFilter, "all"> {
+  if (status === "RECEIVED") return "review";
+  if (status === "DECLINED" || status === "CANCELLED" || status === "DELIVERED") return "done";
+  return "active";
+}
+
+const FILTERS: Array<{ id: InboxFilter; label: string }> = [
+  { id: "review", label: "Needs a decision" },
+  { id: "active", label: "In progress" },
+  { id: "done", label: "Finished" },
+  { id: "all", label: "All" },
+];
 
 export function RequestInbox({
   bookings,
@@ -36,6 +55,9 @@ export function RequestInbox({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<InboxFilter>(
+    bookings.some((booking) => booking.status === "RECEIVED") ? "review" : "all",
+  );
 
   async function act(id: string, action: "accept" | "decline") {
     setBusy(id);
@@ -80,89 +102,118 @@ export function RequestInbox({
     );
   }
 
+  const counts = {
+    review: rows.filter((booking) => bucket(booking.status) === "review").length,
+    active: rows.filter((booking) => bucket(booking.status) === "active").length,
+    done: rows.filter((booking) => bucket(booking.status) === "done").length,
+    all: rows.length,
+  };
+  const visible = rows.filter((booking) => filter === "all" || bucket(booking.status) === filter);
+  const emptyCopy =
+    filter === "review"
+      ? "Nothing is waiting on you. New bookings land here."
+      : filter === "active"
+        ? "No requests are in progress."
+        : filter === "done"
+          ? "No finished requests yet."
+          : "No requests.";
+
   return (
     <>
       {error ? <p className="admin-banner admin-banner--err">{error}</p> : null}
-      <div className="admin-panel">
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th>Request</th>
-              <th>When</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((booking) => (
-              <tr key={booking.id}>
-                <td>
-                  <a href={`${detailsBase}${booking.id}`} target="_blank" rel="noreferrer">
-                    {booking.requestLabel || booking.reference}
-                    <small className="admin-meta">
+      <div className="sr-filters" role="tablist" aria-label="Request status">
+        {FILTERS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === item.id}
+            className={filter === item.id ? "is-active" : undefined}
+            onClick={() => setFilter(item.id)}
+          >
+            {item.label}
+            <span>{counts[item.id]}</span>
+          </button>
+        ))}
+      </div>
+      {visible.length === 0 ? (
+        <div className="admin-panel">
+          <p className="admin-empty">{emptyCopy}</p>
+        </div>
+      ) : (
+        <div className="sr-requests">
+          {visible.map((booking) => {
+            const review = booking.status === "RECEIVED";
+            return (
+              <article key={booking.id} className={review ? "sr-request is-review" : "sr-request"}>
+                <div className="sr-request__main">
+                  <div>
+                    <strong>{booking.requestLabel || booking.reference}</strong>
+                    <p>
                       {booking.requesterName}
                       {booking.totalLabel ? ` · ${booking.totalLabel}` : ""}
-                    </small>
-                  </a>
-                </td>
-                <td>{whenLabel(booking)}</td>
-                <td>
-                  <span className={booking.status === "RECEIVED" ? "admin-lozenge admin-lozenge--warning" : "admin-lozenge"}>
+                    </p>
+                    <p>{whenLabel(booking)}</p>
+                  </div>
+                  <span className={review ? "admin-lozenge admin-lozenge--warning" : "admin-lozenge"}>
                     {booking.statusLabel || booking.status}
                   </span>
-                </td>
-                <td>
-                  {booking.status === "RECEIVED" ? (
-                    <div className="admin-actions">
+                </div>
+                <div className="sr-request__actions">
+                  {review ? (
+                    <>
                       <button className="admin-btn" type="button" disabled={busy === booking.id} onClick={() => void act(booking.id, "accept")}>
-                        Accept
+                        {busy === booking.id && declining !== booking.id ? "Accepting…" : "Accept"}
                       </button>
                       <button
                         className="admin-btn admin-btn--subtle"
                         type="button"
                         disabled={busy === booking.id}
                         onClick={() => {
-                          setDeclining(booking.id);
+                          setDeclining(declining === booking.id ? null : booking.id);
                           setReason("");
+                          setError("");
                         }}
                       >
                         Decline
                       </button>
-                    </div>
-                  ) : (
-                    <a href={`${detailsBase}${booking.id}`} target="_blank" rel="noreferrer">
-                      Open
-                    </a>
-                  )}
-                  {declining === booking.id ? (
-                    <form
-                      className="admin-field"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        if (!reason.trim()) {
-                          setError("Add a short reason before declining.");
-                          return;
-                        }
-                        void act(booking.id, "decline");
-                      }}
-                    >
+                    </>
+                  ) : null}
+                  <a className="admin-btn admin-btn--subtle" href={`${detailsBase}${booking.id}`} target="_blank" rel="noreferrer">
+                    Open brief
+                  </a>
+                </div>
+                {declining === booking.id ? (
+                  <form
+                    className="sr-decline"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!reason.trim()) {
+                        setError("Add a short reason before declining.");
+                        return;
+                      }
+                      void act(booking.id, "decline");
+                    }}
+                  >
+                    <label>
+                      Reason the fan will see
                       <input
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                         placeholder="Why you can't take this"
                         aria-label="Decline reason"
                       />
-                      <button className="admin-btn admin-btn--danger" type="submit" disabled={busy === booking.id}>
-                        Decline request
-                      </button>
-                    </form>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    </label>
+                    <button className="admin-btn admin-btn--danger" type="submit" disabled={busy === booking.id}>
+                      {busy === booking.id ? "Declining…" : "Decline request"}
+                    </button>
+                  </form>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </>
   );
 }

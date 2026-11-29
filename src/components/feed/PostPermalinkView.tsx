@@ -2,21 +2,28 @@
 
 import Link from "next/link";
 import AudioMiniPlayer from "@/components/feed/AudioMiniPlayer";
+import CaptionDock from "@/components/feed/CaptionDock";
 import FeedAudioFullscreenPlayer from "@/components/feed/FeedAudioFullscreenPlayer";
 import FeedPost from "@/components/feed/FeedPost";
 import LeftNav from "@/components/feed/LeftNav";
 import MobileNav from "@/components/feed/MobileNav";
 import { AudioPlaybackProvider, useAudioPlayback } from "@/context/feed/AudioPlaybackContext";
+import { useCaptionDockOpen } from "@/lib/feed/captions";
 import { useFeedFollowState } from "@/context/feed/FollowStateContext";
 import type { FeedItem } from "@/types/feed/feed";
 
 function PostPermalinkContent({ item }: { item: FeedItem }) {
   const { getFollowing, setFollowing } = useFeedFollowState();
   const { showMiniPlayer } = useAudioPlayback();
+  const captionDock = useCaptionDockOpen();
 
   return (
     <>
-      <div className={`app-shell${showMiniPlayer ? " app-shell--audio-dock" : ""}`}>
+      <div
+        className={`app-shell${showMiniPlayer ? " app-shell--audio-dock" : ""}${
+          captionDock ? " app-shell--caption-dock" : ""
+        }`}
+      >
         <LeftNav />
         <div className="main-content">
           <div className="content-layout">
@@ -37,6 +44,7 @@ function PostPermalinkContent({ item }: { item: FeedItem }) {
             </div>
           </div>
         </div>
+        <CaptionDock />
         <AudioMiniPlayer />
         <FeedAudioFullscreenPlayer />
       </div>

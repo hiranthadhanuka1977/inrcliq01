@@ -22,7 +22,7 @@ export const defaultSellerToolPaths: SellerToolPaths = {
 
 /** Routes inside the advanced Seller Tools app on port 3011. */
 export const sellerProToolPaths: SellerToolPaths = {
-  collectionProducts: "/seller-pro?tab=products",
+  collectionProducts: "/seller-pro/collection",
   productNew: "/seller-pro/collection/products/new",
   product: (id) => `/seller-pro/collection/products/${id}`,
   serviceRequestsOfferings: "/seller-pro/service-requests?tab=offerings",

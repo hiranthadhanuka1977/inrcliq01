@@ -261,6 +261,18 @@ html:has(body.feed-video-viewer-open) {
 }
 
 /* The feed mini player sits above the viewer, centered on the stage. */
+body.feed-video-viewer-open .caption-dock {
+  z-index: 1290;
+  left: calc((100vw - min(26rem, 38vw)) / 2);
+  bottom: 1.15rem;
+  width: min(42rem, calc(100vw - min(26rem, 38vw) - 3rem));
+  max-width: none;
+}
+
+body.feed-video-viewer-open:has(.audio-mini--dock) .caption-dock {
+  bottom: calc(1.15rem + 5.35rem);
+}
+
 body.feed-video-viewer-open .audio-mini--dock {
   z-index: 1300;
   left: calc((100vw - min(26rem, 38vw)) / 2);
@@ -274,6 +286,16 @@ body.feed-video-viewer-open .audio-fullscreen {
 }
 
 @media (max-width: 900px) {
+  body.feed-video-viewer-open .caption-dock {
+    left: 50%;
+    bottom: 0.85rem;
+    width: min(42rem, calc(100vw - 1.5rem));
+  }
+
+  body.feed-video-viewer-open:has(.audio-mini--dock) .caption-dock {
+    bottom: calc(0.85rem + 5.35rem);
+  }
+
   body.feed-video-viewer-open .audio-mini--dock {
     left: 50%;
     bottom: 0.85rem;

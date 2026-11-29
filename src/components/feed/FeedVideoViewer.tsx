@@ -18,6 +18,7 @@ import {
 import { resolveAudioContentType } from "@/components/feed/AudioFeedPlayer";
 import { useAudioPlayback } from "@/context/feed/AudioPlaybackContext";
 import { formatClock, trimmedVideoSrc } from "@/lib/feed/media-trim";
+import { getFeedPreviewMuted, setFeedPreviewMuted, useFeedPreviewMuted } from "@/lib/feed/preview-mute";
 import type { FeedAudio, FeedImage, FeedItem, FeedMediaItem, FeedMediaTrim } from "@/types/feed/feed";
 
 type FeedVideoViewerProps = {
@@ -144,7 +145,7 @@ function TrimmedVideo({
 }) {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const [muted, setMuted] = useState(false);
+  const muted = useFeedPreviewMuted();
   const [fileDuration, setFileDuration] = useState<number | null>(null);
   // The server only knows the upload limit, not the file's real length.
   const end = fileDuration ? Math.max(trim.start, Math.min(trim.end, fileDuration)) : trim.end;
@@ -195,6 +196,7 @@ function TrimmedVideo({
         src={trimmedVideoSrc(src, trim)}
         poster={poster}
         playsInline
+        muted={muted}
         preload={poster ? "none" : "metadata"}
         onClick={togglePlay}
         onLoadedMetadata={(event) => onLoadedMetadata(event.currentTarget)}
@@ -207,7 +209,7 @@ function TrimmedVideo({
         onTimeUpdate={(event) =>
           setTime(Math.min(length, Math.max(0, event.currentTarget.currentTime - trim.start)))
         }
-        onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
+        onVolumeChange={(event) => setFeedPreviewMuted(event.currentTarget.muted)}
       />
       <div className="feed-video-viewer__controls">
         <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>
@@ -243,10 +245,7 @@ function TrimmedVideo({
         <button
           type="button"
           aria-label={muted ? "Unmute" : "Mute"}
-          onClick={() => {
-            const video = videoRef.current;
-            if (video) video.muted = !video.muted;
-          }}
+          onClick={() => setFeedPreviewMuted(!getFeedPreviewMuted())}
         >
           {muted ? (
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -274,6 +273,7 @@ export default function FeedVideoViewer({
   onClose,
 }: FeedVideoViewerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const previewMuted = useFeedPreviewMuted();
   const startedAudioKeyRef = useRef<string | null>(null);
   /** Clip the viewer asked the mini player to start, so a dock change can be told apart from that. */
   const viewerAudioKeyRef = useRef<string | null>(null);
@@ -393,7 +393,7 @@ export default function FeedVideoViewer({
     if (safeIndex !== Math.min(Math.max(initialIndex, 0), slideCount - 1)) return;
     const video = videoRef.current;
     if (!video) return;
-    video.muted = false;
+    video.muted = getFeedPreviewMuted();
     video.currentTime = activeTrimStart;
     void video.play().catch(() => {
       /* autoplay may be blocked until user interacts */
@@ -635,7 +635,9 @@ export default function FeedVideoViewer({
                     src={activeVideoSrc}
                     poster={activePoster}
                     controls
+                    muted={previewMuted}
                     playsInline
+                    onVolumeChange={(event) => setFeedPreviewMuted(event.currentTarget.muted)}
                     preload={activePoster ? "none" : "metadata"}
                     onPlay={() => setStartedSlideKey(slideKey)}
                   />

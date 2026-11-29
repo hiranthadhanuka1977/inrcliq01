@@ -9,9 +9,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useServerInsertedHTML } from "next/navigation";
+import { usePathname, useServerInsertedHTML } from "next/navigation";
 import {
   applyFeedTheme,
+  defaultThemeForPath,
   FEED_THEME_BOOTSTRAP,
   persistFeedTheme,
   readStoredFeedTheme,
@@ -36,13 +37,14 @@ function FeedThemeBootstrap() {
 }
 
 export function FeedThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<FeedTheme>("light");
+  const pathname = usePathname() || "/";
+  const [theme, setThemeState] = useState<FeedTheme>(() => defaultThemeForPath(pathname));
 
   useEffect(() => {
-    const initial = readStoredFeedTheme();
+    const initial = readStoredFeedTheme(pathname);
     setThemeState(initial);
     applyFeedTheme(initial);
-  }, []);
+  }, [pathname]);
 
   const setTheme = useCallback((next: FeedTheme) => {
     setThemeState(next);
@@ -75,7 +77,7 @@ export function FeedThemeProvider({ children }: { children: ReactNode }) {
 }
 
 const fallbackTheme: FeedThemeContextValue = {
-  theme: "dark",
+  theme: "light",
   setTheme: (next) => persistFeedTheme(next),
   toggleTheme: () => {
     const current = readStoredFeedTheme();

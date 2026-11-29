@@ -1481,6 +1481,68 @@ a.nav-profile__dropdown-item {
   display: none;
 }
 
+.post-media__mute {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.62);
+  color: #fff;
+  cursor: pointer;
+}
+
+.post-media__mute svg {
+  width: 15px;
+  height: 15px;
+}
+
+.post-media__cc {
+  position: absolute;
+  top: 8px;
+  right: 44px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(8, 12, 20, 0.62);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.post-media__cc--solo {
+  right: 8px;
+}
+
+.post-media:hover > .post-media__cc,
+.post-media__cell:hover > .post-media__cc,
+.post-media:focus-within > .post-media__cc,
+.post-media__cell:focus-within > .post-media__cc {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.post-media__cc.is-on {
+  background: #fff;
+  color: #12151c;
+}
+
 .post-media {
   position: relative;
   width: 100%;

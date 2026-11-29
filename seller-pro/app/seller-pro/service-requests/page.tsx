@@ -12,8 +12,8 @@ type PageProps = {
 };
 
 function parseSection(value: string | undefined): ServiceSection {
-  if (value === "requests" || value === "calendar" || value === "page") return value;
-  return "offerings";
+  if (value === "offerings" || value === "requests" || value === "page") return value;
+  return "calendar";
 }
 
 export default async function ServiceRequestsPage({ searchParams }: PageProps) {

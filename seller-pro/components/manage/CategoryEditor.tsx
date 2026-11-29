@@ -218,7 +218,7 @@ export function CategoryEditor({
           setError(await readApiError(response, "Unable to remove this category."));
           return;
         }
-        router.push("/seller-pro/service-requests");
+        router.push("/seller-pro/service-requests?section=offerings");
         router.refresh();
       })
       .catch(() => setError("Unable to remove this category."))
@@ -240,7 +240,7 @@ export function CategoryEditor({
           <h1>{title.trim() || "Category"}</h1>
           <p>Fans pick a category, then book one offering inside it.</p>
         </div>
-        <a className="admin-btn admin-btn--subtle" href="/seller-pro/service-requests">
+        <a className="admin-btn admin-btn--subtle" href="/seller-pro/service-requests?section=offerings">
           All categories
         </a>
       </div>

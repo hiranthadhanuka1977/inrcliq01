@@ -64,7 +64,7 @@ export function NewCategoryForm({ config }: { config: SellerServiceRequestsConfi
           <h1>New category</h1>
           <p>A category is a group fans browse, like birthday messages or coaching. You add the bookable offerings next.</p>
         </div>
-        <a className="admin-btn admin-btn--subtle" href="/seller-pro/service-requests">
+        <a className="admin-btn admin-btn--subtle" href="/seller-pro/service-requests?section=offerings">
           All categories
         </a>
       </div>

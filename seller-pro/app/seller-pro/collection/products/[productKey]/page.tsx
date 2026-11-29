@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { ProductEditor } from "../../../../../components/manage/ProductEditor";
+import { ProductDetail } from "../../../../../components/manage/ProductDetail";
 import { loadFailure } from "../../../../../components/load-failure";
 import { mainJson } from "../../../../../lib/main";
 import { getSellerProSession } from "../../../../../lib/session";
@@ -21,7 +21,7 @@ export default async function ProductPage({ params }: PageProps) {
   } catch (error) {
     return loadFailure(error, "Collection");
   }
-  const product = data.products.find((item) => item.id === productKey);
+  const product = data.products.find((item) => item.id === decodeURIComponent(productKey));
   if (!product) notFound();
-  return <ProductEditor config={data} product={product} />;
+  return <ProductDetail product={product} />;
 }

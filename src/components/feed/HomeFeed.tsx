@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import AudioMiniPlayer from "@/components/feed/AudioMiniPlayer";
+import CaptionDock from "@/components/feed/CaptionDock";
 import FeedAudioFullscreenPlayer from "@/components/feed/FeedAudioFullscreenPlayer";
 import MobileNav from "@/components/feed/MobileNav";
 import FeedScrollButton from "@/components/feed/FeedScrollButton";
@@ -21,6 +22,7 @@ import { useFeedFilter } from "@/hooks/feed/useFeedFilter";
 import { useFeedPagination } from "@/hooks/feed/useFeedPagination";
 import { useStoriesScrollHide } from "@/hooks/feed/useStoriesScrollHide";
 import { AudioPlaybackProvider, useAudioPlayback } from "@/context/feed/AudioPlaybackContext";
+import { useCaptionDockOpen } from "@/lib/feed/captions";
 import { useFeedFollowState } from "@/context/feed/FollowStateContext";
 
 const SHOW_CREATORS_RAIL = false;
@@ -36,12 +38,17 @@ function HomeFeedContent({ items, categories }: HomeFeedProps) {
   const { activeCategory, setActiveCategory, filteredItems, isLoading } = useFeedFilter(items);
   const { visibleItems, hasMore, isLoadingMore, sentinelRef } = useFeedPagination(filteredItems);
   const { showMiniPlayer } = useAudioPlayback();
+  const captionDock = useCaptionDockOpen();
   useStoriesScrollHide(headerRef);
 
   return (
     <>
       <PageBodyClass pageClass="page-home" />
-      <div className={`app-shell${showMiniPlayer ? " app-shell--audio-dock" : ""}`}>
+      <div
+        className={`app-shell${showMiniPlayer ? " app-shell--audio-dock" : ""}${
+          captionDock ? " app-shell--caption-dock" : ""
+        }`}
+      >
         <LeftNav />
         <div className="main-content">
           <div className="feed-header" id="feed-top" ref={headerRef}>
@@ -92,6 +99,7 @@ function HomeFeedContent({ items, categories }: HomeFeedProps) {
             </div>
           </div>
         </div>
+        <CaptionDock />
         <AudioMiniPlayer />
         <FeedAudioFullscreenPlayer />
         <FeedScrollButton variant="home" topTargetId="feed-top" />

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { mainOrigin } from "../lib/main";
 import ProNav from "./ProNav";
 
@@ -19,7 +20,9 @@ export default function Shell({
             <small>Advanced</small>
           </span>
         </a>
-        <ProNav />
+        <Suspense fallback={<nav className="admin-nav" aria-label="Seller Tools" />}>
+          <ProNav />
+        </Suspense>
         <div className="admin-sidebar__foot">
           {name ? <div>{name}</div> : null}
           <form action="/api/logout" method="post">

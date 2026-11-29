@@ -4,6 +4,20 @@ import { useState } from "react";
 import { dateKeyFromBookingWhen, toDateKey } from "@/lib/calendar-date";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 type DayBooking = {
   id: string;
@@ -34,13 +48,10 @@ export function AvailabilityBoard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const monthName = new Date(cursor.year, cursor.month, 1).toLocaleDateString(undefined, {
-    month: "long",
-    year: "numeric",
-  });
+  const monthName = `${MONTHS[cursor.month]} ${cursor.year}`;
   const cells = cellsFor(cursor.year, cursor.month);
-  const monthKey = `${cursor.year}-${String(cursor.month + 1).padStart(2, "0")}`;
-  const monthBookings = bookings.filter((booking) => dateKeyFromBookingWhen(booking.when)?.startsWith(monthKey));
+  const todayKey = toDateKey(new Date());
+  const bookingsOn = (key: string) => bookings.filter((booking) => dateKeyFromBookingWhen(booking.when) === key);
 
   async function toggle(key: string) {
     const nextBlocked = !blocked.has(key);
@@ -113,40 +124,37 @@ export function AvailabilityBoard({
               key={key}
               type="button"
               disabled={busy === key}
-              className={[blocked.has(key) ? "is-blocked" : "", bookings.some((booking) => dateKeyFromBookingWhen(booking.when) === key) ? "has-booking" : ""]
+              className={[
+                blocked.has(key) ? "is-blocked" : "",
+                bookingsOn(key).length ? "has-booking" : "",
+                key === todayKey ? "is-today" : "",
+              ]
                 .filter(Boolean)
                 .join(" ")}
               aria-pressed={blocked.has(key)}
+              aria-label={`${Number(key.slice(-2))} ${monthName}${blocked.has(key) ? ", blocked" : ""}${bookingsOn(key).length ? `, ${bookingsOn(key).length} requests` : ""}`}
               onClick={() => void toggle(key)}
             >
-              {Number(key.slice(-2))}
+              <span className="studio-cal__num">{Number(key.slice(-2))}</span>
+              {bookingsOn(key).length > 0 ? (
+                <span className="studio-cal__events">
+                  {bookingsOn(key).slice(0, 3).map((booking) => (
+                    <span key={booking.id} className="studio-cal__event">
+                      {booking.who || booking.label}
+                    </span>
+                  ))}
+                  {bookingsOn(key).length > 3 ? (
+                    <span className="studio-cal__more">+{bookingsOn(key).length - 3}</span>
+                  ) : null}
+                </span>
+              ) : null}
             </button>
           ) : (
             <span key={`pad-${index}`} />
           ),
         )}
       </div>
-      <p className="studio-note">Click a day to block it. Fans cannot book blocked days. A blue underline means a request is already on that day.</p>
-      {monthBookings.length > 0 ? (
-        <div className="admin-panel" style={{ marginTop: 16, maxWidth: 640 }}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>This month</th>
-                <th>Fan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {monthBookings.map((booking) => (
-                <tr key={booking.id}>
-                  <td>{booking.label}</td>
-                  <td>{booking.who}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+      <p className="studio-note">Click a day to block it. Fans cannot book blocked days. A name on a day is a request already booked.</p>
     </>
   );
 }

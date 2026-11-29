@@ -1,10 +1,20 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useFeedTheme } from "@/context/feed/FeedThemeContext";
+import { defaultThemeForPath } from "@/lib/feed/theme";
 
 export default function ThemeSwitcher({ className = "" }: { className?: string } = {}) {
+  const pathname = usePathname() || "/";
   const { theme, toggleTheme } = useFeedTheme();
-  const isDark = theme === "dark";
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    setReady(true);
+  }, []);
+
+  const isDark = (ready ? theme : defaultThemeForPath(pathname)) === "dark";
 
   return (
     <button

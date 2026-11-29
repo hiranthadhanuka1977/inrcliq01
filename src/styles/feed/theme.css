@@ -847,6 +847,23 @@ html[data-feed-theme="light"]:has(.feed-path-shell) .audio-dock__btn--primary:ho
   background: var(--color-neutral-800);
 }
 
+html[data-feed-theme="light"]:has(.feed-path-shell) .caption-dock {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: var(--feed-card-border);
+  color: var(--color-text-primary);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
+
+html[data-feed-theme="light"]:has(.feed-path-shell) .caption-dock__kicker,
+html[data-feed-theme="light"]:has(.feed-path-shell) .caption-dock__source {
+  color: var(--color-text-secondary);
+}
+
+html[data-feed-theme="light"]:has(.feed-path-shell) .caption-dock__off {
+  background: var(--color-neutral-200);
+  color: var(--color-text-primary);
+}
+
 html[data-feed-theme="light"]:has(.feed-path-shell) .audio-mini--dock {
   background:
     linear-gradient(

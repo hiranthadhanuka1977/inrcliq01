@@ -546,6 +546,91 @@ body.page-profile:has(.app-shell--audio-dock) {
   padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
+.app-shell--caption-dock .main-content {
+  padding-bottom: calc(var(--space-8) + 7.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.app-shell--audio-dock.app-shell--caption-dock .main-content {
+  padding-bottom: calc(var(--space-8) + 12.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.caption-dock {
+  position: fixed;
+  left: calc(50vw + var(--nav-width) / 2);
+  bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
+  z-index: 59;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 1.25rem;
+  row-gap: 0.45rem;
+  align-items: center;
+  width: min(52rem, var(--feed-width, 980px));
+  max-width: calc(100vw - var(--nav-width) - var(--space-6) * 2);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 1.15rem 1.35rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 18, 24, 0.94);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  backdrop-filter: blur(14px);
+}
+
+body:has(.audio-mini--dock) .caption-dock {
+  bottom: calc(0.85rem + 5.35rem + env(safe-area-inset-bottom, 0px));
+}
+
+.caption-dock__kicker {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.caption-dock__line {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.caption-dock__source {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.caption-dock__off {
+  grid-column: 3;
+  grid-row: 1;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  padding: 0.55rem 1rem;
+  cursor: pointer;
+}
+
+.caption-dock__off:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
 .audio-mini--dock {
   --audio-accent-a: 120, 220, 160;
   --audio-accent-b: 72, 168, 118;
@@ -760,6 +845,17 @@ body.page-profile:has(.app-shell--audio-dock) {
 }
 
 @media (max-width: 900px) {
+  .caption-dock {
+    left: 50%;
+    bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px));
+    width: min(42rem, calc(100vw - var(--space-4) * 2));
+    max-width: none;
+  }
+
+  body:has(.audio-mini--dock) .caption-dock {
+    bottom: calc(4.35rem + 5.35rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .audio-mini--dock {
     left: 50%;
     bottom: calc(4.35rem + env(safe-area-inset-bottom, 0px));

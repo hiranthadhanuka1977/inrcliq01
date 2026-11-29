@@ -51,7 +51,7 @@ export function StorefrontEditor({ config }: { config: SellerCollectionConfig })
           <h1>Storefront</h1>
           <p>The title fans see above your products. Hide the whole collection until you are ready.</p>
         </div>
-        <a className="admin-btn admin-btn--subtle" href="/seller-pro">
+        <a className="admin-btn admin-btn--subtle" href="/seller-pro/collection">
           All products
         </a>
       </div>

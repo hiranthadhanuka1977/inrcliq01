@@ -1,6 +1,7 @@
 "use client";
 
 import AudioMiniPlayer from "@/components/feed/AudioMiniPlayer";
+import CaptionDock from "@/components/feed/CaptionDock";
 import FeedAudioFullscreenPlayer from "@/components/feed/FeedAudioFullscreenPlayer";
 import MobileNav from "@/components/feed/MobileNav";
 import PageBodyClass from "@/components/feed/PageBodyClass";
@@ -13,11 +14,13 @@ import ProfileCollection from "@/components/feed/profile/ProfileCollection";
 import ProfileHeader from "@/components/feed/profile/ProfileHeader";
 import ProfilePopularPosts from "@/components/feed/profile/ProfilePopularPosts";
 import { AudioPlaybackProvider, useAudioPlayback } from "@/context/feed/AudioPlaybackContext";
+import { useCaptionDockOpen } from "@/lib/feed/captions";
 import { useFeedFollowState } from "@/context/feed/FollowStateContext";
 import type { ProfileData } from "@/types/feed/profile";
 
 function ProfileViewContent({ profile }: { profile: ProfileData }) {
   const { showMiniPlayer } = useAudioPlayback();
+  const captionDock = useCaptionDockOpen();
   const { getFollowing, setFollowing } = useFeedFollowState();
   const following = getFollowing(profile.handle, profile.relationship?.following ?? false);
   const hasPopular = profile.popular_posts.length > 0;
@@ -27,7 +30,11 @@ function ProfileViewContent({ profile }: { profile: ProfileData }) {
   return (
     <>
       <PageBodyClass pageClass="page-profile" />
-      <div className={`app-shell page-profile${showMiniPlayer ? " app-shell--audio-dock" : ""}`}>
+      <div
+        className={`app-shell page-profile${showMiniPlayer ? " app-shell--audio-dock" : ""}${
+          captionDock ? " app-shell--caption-dock" : ""
+        }`}
+      >
         <LeftNav />
         <main className="main-content profile-page">
           <ProfileHeader
@@ -107,6 +114,7 @@ function ProfileViewContent({ profile }: { profile: ProfileData }) {
             )}
           </div>
         </main>
+        <CaptionDock />
         <AudioMiniPlayer />
         <FeedAudioFullscreenPlayer />
         {hasFeed ? (

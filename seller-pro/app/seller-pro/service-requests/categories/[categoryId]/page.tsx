@@ -23,6 +23,6 @@ export default async function CategoryPage({ params }: PageProps) {
     return loadFailure(error, "Service requests");
   }
   const exists = config.content.categories.some((category) => category.id === categoryId);
-  if (!exists) redirect("/seller-pro/service-requests");
+  if (!exists) redirect("/seller-pro/service-requests?section=offerings");
   return <CategoryEditor config={config} categoryId={categoryId} />;
 }

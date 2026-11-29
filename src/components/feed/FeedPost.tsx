@@ -9,7 +9,6 @@ import { useFeedSession } from "@/context/feed/FeedSessionContext";
 import { useAudioPlaybackItem, type AudioFeedContentType } from "@/context/feed/AudioPlaybackContext";
 import FeedVideoViewer from "@/components/feed/FeedVideoViewer";
 import FollowButton from "@/components/feed/FollowButton";
-import MediaPlayOverlay from "@/components/feed/MediaPlayOverlay";
 import FeedReactionButton, { type FeedReactionId } from "@/components/feed/FeedReactionButton";
 import ShareIcon from "@/components/feed/ShareIcon";
 import type { FeedAudio, FeedItem, FeedMedia, FeedMediaItem } from "@/types/feed/feed";
@@ -17,6 +16,8 @@ import { formatCount } from "@/lib/feed/format";
 import { mosaicLayout } from "@/lib/feed/media-mosaic";
 import { trimmedVideoSrc } from "@/lib/feed/media-trim";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
+import { getCaptionsEnabled, setCaptionTarget, setCaptionsEnabled, useCaptionsEnabled } from "@/lib/feed/captions";
+import { getFeedPreviewMuted, setFeedPreviewMuted, useFeedPreviewMuted } from "@/lib/feed/preview-mute";
 import { isPlayableVideoMedia, SAMPLE_FEED_VIDEO_URL } from "@/lib/feed/sample-video";
 
 function canOpenMediaViewer(media: NonNullable<FeedItem["media"]>, membersOnly?: boolean): boolean {
@@ -145,12 +146,84 @@ function formatPostContext(media: FeedItem["media"]) {
 /** One in-feed preview at a time, so moving between clips stops the previous one. */
 let activeClipPreview: { stop: () => void } | null = null;
 
+function MediaCaptionButton({
+  id,
+  label,
+  solo = false,
+}: {
+  id: string;
+  label: string;
+  /** Sit in the mute corner when this tile has no mute button. */
+  solo?: boolean;
+}) {
+  const enabled = useCaptionsEnabled();
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const parent = ref.current?.parentElement;
+    if (!parent) return;
+    const onEnter = () => setCaptionTarget({ id, label });
+    parent.addEventListener("pointerenter", onEnter);
+    return () => parent.removeEventListener("pointerenter", onEnter);
+  }, [id, label]);
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className={`post-media__cc${solo ? " post-media__cc--solo" : ""}${enabled ? " is-on" : ""}`}
+      aria-label={enabled ? "Turn off closed captions" : "Turn on closed captions"}
+      aria-pressed={enabled}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        setCaptionTarget({ id, label });
+        setCaptionsEnabled(!getCaptionsEnabled());
+      }}
+    >
+      <span aria-hidden="true">CC</span>
+    </button>
+  );
+}
+
+function MediaMuteButton({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="post-media__mute"
+      aria-label={muted ? "Unmute" : "Mute"}
+      aria-pressed={muted}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        onToggle();
+      }}
+    >
+      {muted ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M11 5 6 9H3v6h3l5 4V5z" />
+          <path strokeLinecap="round" d="m22 9-6 6M16 9l6 6" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M11 5 6 9H3v6h3l5 4V5z" />
+          <path strokeLinecap="round" strokeLinejoin="round" d="M16 9a5 5 0 0 1 0 6M19 7a8 8 0 0 1 0 10" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 function MutedHoverVideo({
   src,
   poster,
   start = 0,
   end = null,
   overlay = false,
+  captionId,
+  captionLabel,
 }: {
   src: string;
   poster?: string;
@@ -158,10 +231,17 @@ function MutedHoverVideo({
   end?: number | null;
   /** Cover a still image, and only show the moving picture while the pointer is over it. */
   overlay?: boolean;
+  captionId: string;
+  captionLabel: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const timer = useRef(0);
   const playing = useRef(false);
+  const muted = useFeedPreviewMuted();
+
+  useEffect(() => {
+    if (ref.current) ref.current.muted = muted;
+  }, [muted]);
 
   const stop = useCallback(() => {
     window.clearTimeout(timer.current);
@@ -185,7 +265,7 @@ function MutedHoverVideo({
       if (activeClipPreview?.stop !== stop) return;
       playing.current = true;
       parent.classList.add("is-previewing");
-      video.muted = true;
+      video.muted = getFeedPreviewMuted();
       const playFromStart = () => {
         if (activeClipPreview?.stop !== stop) return;
         video.currentTime = start;
@@ -217,22 +297,26 @@ function MutedHoverVideo({
   }, [start, stop]);
 
   return (
-    <video
-      ref={ref}
-      className={overlay ? "post-media__video post-media__hover-video" : "post-media__video"}
-      src={end != null ? trimmedVideoSrc(src, { start, end }) : src}
-      poster={poster}
-      muted
-      playsInline
-      preload="metadata"
-      aria-hidden="true"
-      onTimeUpdate={(event) => {
-        if (end == null || !playing.current) return;
-        if (event.currentTarget.currentTime >= end - 0.05) {
-          event.currentTarget.currentTime = start;
-        }
-      }}
-    />
+    <>
+      <video
+        ref={ref}
+        className={overlay ? "post-media__video post-media__hover-video" : "post-media__video"}
+        src={end != null ? trimmedVideoSrc(src, { start, end }) : src}
+        poster={poster}
+        muted={muted}
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        onTimeUpdate={(event) => {
+          if (end == null || !playing.current) return;
+          if (event.currentTarget.currentTime >= end - 0.05) {
+            event.currentTarget.currentTime = start;
+          }
+        }}
+      />
+      <MediaMuteButton muted={muted} onToggle={() => setFeedPreviewMuted(!getFeedPreviewMuted())} />
+      <MediaCaptionButton id={captionId} label={captionLabel} />
+    </>
   );
 }
 
@@ -281,16 +365,14 @@ function collageEntries(items: FeedMediaItem[], audios: FeedAudio[], visibleSlot
   return [...mediaEntries.slice(0, mediaSlots), ...audioEntries.slice(0, audioSlots)];
 }
 
-function AudioPauseOverlay() {
+function AudioWaveform() {
   return (
-    <div className="post-media__play" aria-hidden="true">
-      <span>
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <circle cx="24" cy="24" r="23" fill="#fff" />
-          <rect x="17" y="15" width="5" height="18" rx="1.2" fill="#111" />
-          <rect x="26" y="15" width="5" height="18" rx="1.2" fill="#111" />
-        </svg>
-      </span>
+    <div className="post-media__wave" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+      <span />
     </div>
   );
 }
@@ -305,6 +387,7 @@ function MosaicAudioCell({
   moreCount,
   membersOnly,
   onOpen,
+  previewOnHover = false,
 }: {
   postId: string;
   audio: FeedAudio;
@@ -316,18 +399,81 @@ function MosaicAudioCell({
   membersOnly?: boolean;
   /** Opens the post viewer on this clip. Inline playback is used when the viewer stays closed. */
   onOpen?: () => void;
+  /** Play this clip while the pointer is over it, on posts that also contain video. */
+  previewOnHover?: boolean;
 }) {
   const itemId = `${postId}:audio:${audioIndex}`;
   const { isActive, playing, activateAndToggle } = useAudioPlaybackItem(itemId, audio);
   const isPlaying = isActive && playing && !onOpen;
   const cover = audio.thumbnail?.url;
+  const previewRef = useRef<HTMLAudioElement>(null);
+  const previewTimer = useRef(0);
+  const [previewing, setPreviewing] = useState(false);
+  const muted = useFeedPreviewMuted();
+
+  useEffect(() => {
+    if (previewRef.current) previewRef.current.muted = muted;
+  }, [muted]);
+
+  const trimStart = audio.trim_start ?? 0;
+  const trimEnd = audio.trim_end ?? null;
   const interactive = !membersOnly && (Boolean(onOpen) || Boolean(audio.audio_url));
   const label = onOpen
     ? `View ${audio.title}`
     : isPlaying
       ? `Pause ${audio.title}`
       : `Play ${audio.title}`;
+  const stopPreview = useCallback(() => {
+    window.clearTimeout(previewTimer.current);
+    setPreviewing(false);
+    const clip = previewRef.current;
+    if (activeClipPreview?.stop === stopPreview) activeClipPreview = null;
+    if (!clip) return;
+    clip.pause();
+    if (clip.readyState >= 1 && Math.abs(clip.currentTime - trimStart) > 0.05) {
+      clip.currentTime = trimStart;
+    }
+  }, [trimStart]);
+
+  useEffect(() => {
+    if (!previewOnHover || !audio.audio_url || membersOnly) return;
+    const clip = previewRef.current;
+    const parent = clip?.parentElement;
+    if (!clip || !parent) return;
+
+    const begin = () => {
+      if (activeClipPreview?.stop !== stopPreview) return;
+      setPreviewing(true);
+      const playFromStart = () => {
+        if (activeClipPreview?.stop !== stopPreview) return;
+        clip.currentTime = trimStart;
+        clip.muted = getFeedPreviewMuted();
+        void clip.play().catch(() => setPreviewing(false));
+      };
+      if (clip.readyState >= 2) playFromStart();
+      else clip.addEventListener("loadeddata", playFromStart, { once: true });
+    };
+
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      window.clearTimeout(previewTimer.current);
+      if (activeClipPreview && activeClipPreview.stop !== stopPreview) activeClipPreview.stop();
+      activeClipPreview = { stop: stopPreview };
+      previewTimer.current = window.setTimeout(begin, 180);
+    };
+
+    parent.addEventListener("pointerenter", onEnter);
+    parent.addEventListener("pointerleave", stopPreview);
+    return () => {
+      parent.removeEventListener("pointerenter", onEnter);
+      parent.removeEventListener("pointerleave", stopPreview);
+      stopPreview();
+    };
+  }, [audio.audio_url, membersOnly, previewOnHover, stopPreview, trimStart]);
+
   const activate = () => {
+    stopPreview();
     if (onOpen) {
       onOpen();
       return;
@@ -337,7 +483,7 @@ function MosaicAudioCell({
 
   return (
     <div
-      className={`post-media__cell post-media__cell--audio${isPlaying ? " is-playing" : ""}`}
+      className={`post-media__cell post-media__cell--audio${previewing ? " is-previewing" : ""}`}
       role={interactive ? "button" : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive ? (moreCount ? `${label}, plus ${moreCount} more` : label) : undefined}
@@ -359,7 +505,30 @@ function MosaicAudioCell({
       ) : (
         <span className="post-media__audio-fallback" />
       )}
-      {!membersOnly && !moreCount ? isPlaying ? <AudioPauseOverlay /> : <MediaPlayOverlay /> : null}
+      {previewOnHover && audio.audio_url ? (
+        <audio
+          ref={previewRef}
+          src={audio.audio_url}
+          preload="none"
+          muted={muted}
+          aria-hidden="true"
+          onTimeUpdate={(event) => {
+            if (trimEnd == null || !previewing) return;
+            if (event.currentTarget.currentTime >= trimEnd) stopPreview();
+          }}
+        />
+      ) : null}
+      {previewOnHover && audio.audio_url ? (
+        <MediaMuteButton muted={muted} onToggle={() => setFeedPreviewMuted(!getFeedPreviewMuted())} />
+      ) : null}
+      {moreCount === 0 && !membersOnly ? (
+        <MediaCaptionButton
+          id={itemId}
+          label={audio.title || "Audio"}
+          solo={!(previewOnHover && audio.audio_url)}
+        />
+      ) : null}
+      {previewing ? <AudioWaveform /> : null}
       {moreCount ? (
         <span className="media-mosaic__more" aria-hidden="true">
           +{moreCount}
@@ -398,6 +567,7 @@ function MediaMosaic({
     itemId: `${postId}:audio:${audioIndex}`,
     audio,
   }));
+  const previewAudio = audios.length > 0 && items.some((item) => item.type === "video");
 
   return (
     <div
@@ -420,6 +590,7 @@ function MediaMosaic({
               moreCount={moreCount}
               membersOnly={membersOnly}
               onOpen={onOpenAudio ? () => onOpenAudio(entry.audioIndex) : undefined}
+              previewOnHover={previewAudio && moreCount === 0}
             />
           );
         }
@@ -451,15 +622,16 @@ function MediaMosaic({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={thumbnail} alt={item.alt} />
             ) : null}
-            {isVideo && !membersOnly ? (
+            {isVideo && !membersOnly && !moreCount ? (
               <MutedHoverVideo
                 src={item.url}
                 start={item.trim?.start ?? 0}
                 end={item.trim?.end ?? null}
                 overlay={Boolean(thumbnail)}
+                captionId={`${postId}:video:${entry.mediaIndex}`}
+                captionLabel={item.alt || "Video"}
               />
             ) : null}
-            {isVideo && !membersOnly && !moreCount ? <MediaPlayOverlay /> : null}
             {moreCount ? (
               <span className="media-mosaic__more" aria-hidden="true">
                 +{moreCount}
@@ -540,7 +712,6 @@ function PostMedia({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={image.url} alt={image.alt} />
-            {!membersOnly && showVideo ? <MediaPlayOverlay /> : null}
           </div>
         ))}
         {membersOnly ? <SubscriberMediaLock /> : null}
@@ -570,8 +741,9 @@ function PostMedia({
           poster={poster?.url}
           start={singleTrim?.start ?? 0}
           end={singleTrim?.end ?? null}
+          captionId={`video:${videoSrc}`}
+          captionLabel={poster?.alt || "Video"}
         />
-        <MediaPlayOverlay />
       </div>
     );
   }
@@ -589,6 +761,8 @@ function PostMedia({
             src={videoSrc}
             start={singleTrim?.start ?? 0}
             end={singleTrim?.end ?? null}
+            captionId={`video:${videoSrc}`}
+            captionLabel="Video"
           />
         )}
       </div>

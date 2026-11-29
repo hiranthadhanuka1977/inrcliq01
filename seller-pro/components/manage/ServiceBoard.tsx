@@ -8,7 +8,7 @@ import { RequestInbox, type InboxBooking } from "./RequestInbox";
 export type ServiceSection = "offerings" | "requests" | "calendar" | "page";
 
 function sectionHref(section: ServiceSection) {
-  return section === "offerings" ? "/seller-pro/service-requests" : `/seller-pro/service-requests?section=${section}`;
+  return section === "calendar" ? "/seller-pro/service-requests" : `/seller-pro/service-requests?section=${section}`;
 }
 
 function tone(category: RequestCategory) {
@@ -68,12 +68,16 @@ export function ServiceBoard({
   detailsBase: string;
 }) {
   const waiting = bookings.filter((booking) => booking.status === "RECEIVED").length;
+  const needsSetup = config.content.categories.filter((category) => {
+    const status = getCategoryReadiness(category).status;
+    return status === "empty" || status === "needs_setup" || status === "draft";
+  }).length;
   const copy = COPY[section];
-  const sections: Array<{ id: ServiceSection; label: string; count?: number }> = [
-    { id: "offerings", label: "Offerings", count: config.content.categories.length },
-    { id: "requests", label: "Requests", count: waiting },
-    { id: "calendar", label: "Calendar" },
-    { id: "page", label: "Page" },
+  const sections: Array<{ id: ServiceSection; label: string; hint: string; badge?: number }> = [
+    { id: "calendar", label: "Calendar", hint: "Days you are away" },
+    { id: "requests", label: "Requests", hint: "Accept or decline", badge: waiting || undefined },
+    { id: "offerings", label: "Offerings", hint: "What fans can book" },
+    { id: "page", label: "Page", hint: "What fans read first" },
   ];
 
   return (
@@ -100,13 +104,29 @@ export function ServiceBoard({
           ) : null}
         </div>
       </div>
-      <div className="admin-stats">
+      <nav className="sr-tabs" aria-label="Service request tasks">
         {sections.map((item) => (
-          <a key={item.id} className={section === item.id ? "admin-stat is-active" : "admin-stat"} href={sectionHref(item.id)}>
-            {typeof item.count === "number" ? <strong>{item.count}</strong> : null} {item.label}
+          <a key={item.id} className={section === item.id ? "is-active" : undefined} href={sectionHref(item.id)} aria-current={section === item.id ? "page" : undefined}>
+            <span>{item.label}</span>
+            <small>{item.hint}</small>
+            {item.badge ? <em>{item.badge}</em> : null}
           </a>
         ))}
-      </div>
+      </nav>
+      {waiting > 0 && section !== "requests" ? (
+        <p className="sr-next">
+          <a href={sectionHref("requests")}>
+            {waiting === 1 ? "1 request is waiting" : `${waiting} requests are waiting`} for a yes or no.
+          </a>
+        </p>
+      ) : null}
+      {section === "offerings" && needsSetup > 0 ? (
+        <p className="sr-next">
+          {needsSetup === 1
+            ? "1 category still needs a live offering before fans can book it."
+            : `${needsSetup} categories still need a live offering before fans can book them.`}
+        </p>
+      ) : null}
       {section === "offerings" ? (
         config.content.categories.length === 0 ? (
           <div className="admin-panel">
@@ -126,6 +146,9 @@ export function ServiceBoard({
                     {category.intent.trim() ? ` · ${offeringCount(category)}` : ""}
                   </span>
                   <span className={tone(category)}>{statusLabel(category)}</span>
+                  <span className="sr-card-go">
+                    {getCategoryReadiness(category).status === "empty" ? "Add an offering" : "Manage offerings"}
+                  </span>
                 </span>
               </a>
             ))}
@@ -134,6 +157,7 @@ export function ServiceBoard({
       ) : null}
       {section === "requests" ? <RequestInbox bookings={bookings} detailsBase={detailsBase} /> : null}
       {section === "calendar" ? (
+        <div className="sr-calendar">
         <AvailabilityBoard
           dates={unavailableDates}
           bookings={bookings.map((booking) => ({
@@ -143,6 +167,7 @@ export function ServiceBoard({
             who: booking.requesterName,
           }))}
         />
+        </div>
       ) : null}
       {section === "page" ? <PageSetup config={config} /> : null}
     </>
