@@ -17,6 +17,7 @@ export default async function FeedLayout({ children }: { children: React.ReactNo
 
   return (
     <FeedSessionProvider
+      userId={navProfile.userId}
       firstName={navProfile.firstName}
       avatarUrl={navProfile.avatarUrl}
       avatarColor={navProfile.avatarColor}

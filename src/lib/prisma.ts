@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Bump whenever Prisma models change so the Next.js global singleton is discarded. */
-const PRISMA_SCHEMA_VERSION = "20261124120000_chat_message_edit";
+const PRISMA_SCHEMA_VERSION = "20261130110000_family_circle_opt_in";
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
@@ -60,6 +60,11 @@ export function getPrisma(): PrismaClient {
 
   if (versionOk && hasRequiredModels(cached)) {
     return cached;
+  }
+
+  // Drop the old singleton so schema bumps / HMR do not leak pg pools and hang requests.
+  if (cached) {
+    void cached.$disconnect().catch(() => undefined);
   }
 
   const client = createPrismaClient();

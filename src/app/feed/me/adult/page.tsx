@@ -14,11 +14,25 @@ export const metadata = {
   title: "Confirm you are an adult · INRCLIQ",
 };
 
-export default async function AdultIdentityPage() {
-  const [profile, user] = await Promise.all([getAccountProfile(), getSessionUser()]);
+export default async function AdultIdentityPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ next?: string }>;
+}) {
+  const [profile, user, params] = await Promise.all([
+    getAccountProfile(),
+    getSessionUser(),
+    searchParams ?? Promise.resolve({} as { next?: string }),
+  ]);
   if (!profile || !user) redirect("/");
   if (profile.accountType === "MINOR") redirect("/feed/me");
-  if (profile.identityVerified) redirect("/feed/me");
+
+  const returnTo =
+    typeof params.next === "string" && params.next.startsWith("/") && !params.next.startsWith("//")
+      ? params.next
+      : null;
+
+  if (profile.identityVerified) redirect(returnTo ?? "/feed/me");
 
   const derived = deriveUserNameFromEmail(user.email);
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ") || derived.fullName;
@@ -37,6 +51,7 @@ export default async function AdultIdentityPage() {
           dateOfBirthDisplay={dateOfBirthDisplay}
           country={user.country}
           identityRejected={user.guardianIdentityStatus === "rejected"}
+          returnTo={returnTo}
         />
       </main>
       <MobileNav />

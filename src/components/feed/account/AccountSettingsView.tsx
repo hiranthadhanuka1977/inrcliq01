@@ -8,6 +8,7 @@ import {
   clearPasswordOtpNotice,
   publishPasswordOtpNotice,
 } from "@/lib/feed/password-otp-notice";
+import type { FamilyCircleSettingsState } from "@/lib/guardian/family-circle-settings";
 
 type Step = "send" | "code" | "password" | "done";
 type Panel = "list" | "password";
@@ -47,7 +48,19 @@ const SETTING_GROUPS = [
   },
 ] as const;
 
-export default function AccountSettingsView({ email }: { email: string }) {
+function familyCircleDetail(state: FamilyCircleSettingsState) {
+  if (state.hasMinors) return "On · You have minors to monitor";
+  if (state.enabled) return "On · Turn this service on or off here";
+  return "Off · Learn what it does, then enable it";
+}
+
+export default function AccountSettingsView({
+  email,
+  familyCircle = null,
+}: {
+  email: string;
+  familyCircle?: FamilyCircleSettingsState | null;
+}) {
   const [panel, setPanel] = useState<Panel>("list");
   const [step, setStep] = useState<Step>("send");
   const [code, setCode] = useState("");
@@ -173,6 +186,24 @@ export default function AccountSettingsView({ email }: { email: string }) {
                       )}
                     </li>
                   ))}
+                  {group.id === "privacy" && familyCircle ? (
+                    <li>
+                      <Link
+                        href="/feed/me/settings/family-circle"
+                        className="account-settings__item account-settings__item--action"
+                      >
+                        <span className="account-settings__item-copy">
+                          <span className="account-settings__item-label">Family Circle</span>
+                          <span className="account-settings__item-detail">
+                            {familyCircleDetail(familyCircle)}
+                          </span>
+                        </span>
+                        <svg className="account-settings__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
               </section>
             ))}

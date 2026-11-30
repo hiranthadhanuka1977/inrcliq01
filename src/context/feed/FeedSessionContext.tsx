@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 
 type FeedSessionValue = {
+  userId: string | null;
   firstName: string | null;
   avatarUrl: string | null;
   avatarColor: string | null;
@@ -12,6 +13,7 @@ type FeedSessionValue = {
 };
 
 const FeedSessionContext = createContext<FeedSessionValue>({
+  userId: null,
   firstName: null,
   avatarUrl: null,
   avatarColor: null,
@@ -21,6 +23,7 @@ const FeedSessionContext = createContext<FeedSessionValue>({
 });
 
 export function FeedSessionProvider({
+  userId = null,
   firstName,
   avatarUrl = null,
   avatarColor = null,
@@ -29,6 +32,7 @@ export function FeedSessionProvider({
   profileHref = null,
   children,
 }: {
+  userId?: string | null;
   firstName: string | null;
   avatarUrl?: string | null;
   avatarColor?: string | null;
@@ -39,7 +43,7 @@ export function FeedSessionProvider({
 }) {
   return (
     <FeedSessionContext.Provider
-      value={{ firstName, avatarUrl, avatarColor, verified, isGuardian, profileHref }}
+      value={{ userId, firstName, avatarUrl, avatarColor, verified, isGuardian, profileHref }}
     >
       {children}
     </FeedSessionContext.Provider>

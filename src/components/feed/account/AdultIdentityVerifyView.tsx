@@ -11,20 +11,28 @@ import type { IdDocType } from "@/lib/guardian/constants";
 
 type Step = "verify-intro" | "id-capture" | "face-scan" | "verifying" | "review" | "complete";
 
+function safeReturnPath(value: string | null | undefined) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  return value;
+}
+
 export function AdultIdentityVerifyView({
   email,
   fullName,
   dateOfBirthDisplay,
   country,
   identityRejected,
+  returnTo = null,
 }: {
   email: string;
   fullName: string;
   dateOfBirthDisplay: string;
   country: string | null;
   identityRejected: boolean;
+  returnTo?: string | null;
 }) {
   const router = useRouter();
+  const nextPath = safeReturnPath(returnTo) ?? "/feed/me";
   const [step, setStep] = useState<Step>("verify-intro");
   const [idDocType, setIdDocType] = useState<IdDocType>("passport");
   const [idCapturedOpen, setIdCapturedOpen] = useState(false);
@@ -48,17 +56,22 @@ export function AdultIdentityVerifyView({
         setError(data.error ?? "Unable to save age verification.");
         return;
       }
+      if (nextPath !== "/feed/me") {
+        router.push(nextPath);
+        router.refresh();
+        return;
+      }
       setStep("complete");
     } catch {
       setError("Unable to save age verification.");
     } finally {
       setIsSubmitting(false);
     }
-  }, []);
+  }, [nextPath, router]);
 
   if (step === "complete") {
     return (
-      <button type="button" className="adult-verify-done" onClick={() => router.push("/feed/me")}>
+      <button type="button" className="adult-verify-done" onClick={() => router.push(nextPath)}>
         <span className="adult-verify-done__icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6l-7-3Z" />
@@ -67,7 +80,7 @@ export function AdultIdentityVerifyView({
         </span>
         <h1>Verification complete</h1>
         <p>Your age is confirmed. This account is marked 18 or older.</p>
-        <span className="adult-verify-done__cta">Back to profile</span>
+        <span className="adult-verify-done__cta">Continue</span>
       </button>
     );
   }
@@ -96,7 +109,7 @@ export function AdultIdentityVerifyView({
 
       {step === "verify-intro" ? (
         <AgeIdVerifyStep
-          onBack={() => router.push("/feed/me/completion")}
+          onBack={() => router.push(nextPath === "/feed/me" ? "/feed/me/completion" : nextPath)}
           onStart={() => {
             if (identityRejected) return;
             setStep("id-capture");

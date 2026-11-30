@@ -6,6 +6,7 @@ import { ensureGuardianUserNames } from "@/lib/auth/guardian-user-names";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
 
 export type SessionNavProfile = {
+  userId: string | null;
   firstName: string | null;
   avatarUrl: string | null;
   avatarColor: string | null;
@@ -34,6 +35,7 @@ export async function getSessionNavProfile(): Promise<SessionNavProfile> {
   const user = await getSessionUser();
   if (!user) {
     return {
+      userId: null,
       firstName: null,
       avatarUrl: null,
       avatarColor: null,
@@ -88,6 +90,7 @@ export async function getSessionNavProfile(): Promise<SessionNavProfile> {
   });
 
   return {
+    userId: user.id,
     firstName,
     avatarUrl: profile?.avatarUrl?.trim() || creator?.avatarUrl?.trim() || null,
     avatarColor: profile?.avatarColor?.trim() || creator?.avatarColor?.trim() || null,

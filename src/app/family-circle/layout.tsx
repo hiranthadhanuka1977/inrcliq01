@@ -32,6 +32,7 @@ export default async function FamilyCenterLayout({
 
   return (
     <FeedSessionProvider
+      userId={navProfile.userId}
       firstName={firstName}
       avatarUrl={navProfile.avatarUrl}
       avatarColor={navProfile.avatarColor}

@@ -140,6 +140,20 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("signup/join error", error);
+    const message = error instanceof Error ? error.message : "";
+    if (
+      message.includes("familyCircleEnabledAt") ||
+      message.includes("PrismaClientValidationError") ||
+      message.includes("does not exist")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Account database is out of date. Restart the app after running database migrations, then try again.",
+        },
+        { status: 500 },
+      );
+    }
     return NextResponse.json({ error: "Unable to complete signup." }, { status: 500 });
   }
 }

@@ -27,6 +27,7 @@ export default async function SellerLayout({
 
   return (
     <FeedSessionProvider
+      userId={navProfile.userId}
       firstName={firstName}
       avatarUrl={navProfile.avatarUrl}
       avatarColor={navProfile.avatarColor}

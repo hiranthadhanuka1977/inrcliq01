@@ -52,6 +52,8 @@ export type AccountProfile = {
   accountTypeLabel: string;
   /** True after in-product ID and selfie capture, or after admin acceptance. */
   identityVerified: boolean;
+  /** Opt-in Family Circle for adults without linked minors. */
+  familyCircleEnabled: boolean;
   dateOfBirth: string | null;
   age: number | null;
   country: string | null;
@@ -331,6 +333,7 @@ export async function getAccountProfile(): Promise<AccountProfile | null> {
     identityVerified:
       refreshedUser.guardianIdentityStatus === "accepted" ||
       refreshedUser.guardianIdentityStatus === "submitted",
+    familyCircleEnabled: refreshedUser.familyCircleEnabledAt != null,
     dateOfBirth,
     age,
     country: refreshedUser.country,

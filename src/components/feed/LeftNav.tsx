@@ -10,6 +10,8 @@ import { useFeedSession } from "@/context/feed/FeedSessionContext";
 import { useFeedTheme } from "@/context/feed/FeedThemeContext";
 import { NavIcon, type NavIconName } from "@/lib/feed/nav-icons";
 
+const SELLER_PROMO_DISMISS_KEY = "inrcliq:seller-tools-promo-dismissed";
+
 const navItems: {
   label: string;
   href: string;
@@ -65,8 +67,19 @@ function isActive(pathname: string, href: string): boolean {
 
 export default function LeftNav({ firstName }: { firstName?: string | null } = {}) {
   const pathname = usePathname();
-  const { firstName: sessionFirstName, avatarUrl, avatarColor, verified, isGuardian, profileHref } =
-    useFeedSession();
+  const {
+    userId,
+    firstName: sessionFirstName,
+    avatarUrl,
+    avatarColor,
+    verified,
+    isGuardian,
+    profileHref,
+  } = useFeedSession();
+  const sellerPromoStorageKey = userId
+    ? `${SELLER_PROMO_DISMISS_KEY}:${userId}`
+    : SELLER_PROMO_DISMISS_KEY;
+  const [sellerPromoVisible, setSellerPromoVisible] = useState(false);
   const visibleNavItems = useMemo(() => {
     const items = [...navItems];
     const sellerIndex = items.findIndex((item) => item.label === "Seller Tools");
@@ -89,6 +102,18 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (verified) {
+      setSellerPromoVisible(false);
+      return;
+    }
+    try {
+      setSellerPromoVisible(localStorage.getItem(sellerPromoStorageKey) !== "1");
+    } catch {
+      setSellerPromoVisible(true);
+    }
+  }, [verified, sellerPromoStorageKey]);
+
+  useEffect(() => {
     let cancelled = false;
     fetch("/api/feed/messages", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
@@ -104,6 +129,15 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
       cancelled = true;
     };
   }, [pathname]);
+
+  function dismissSellerPromo() {
+    try {
+      localStorage.setItem(sellerPromoStorageKey, "1");
+    } catch {
+      // ignore storage failures
+    }
+    setSellerPromoVisible(false);
+  }
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -222,21 +256,35 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
         </nav>
       </div>
 
-      <div className="nav-promo">
-        <div className="nav-promo__card" role="region" aria-label="Seller tools">
-          <div className="nav-promo__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 3v18h18" />
-              <path d="M7 16l4-5 4 3 5-7" />
-            </svg>
+      {!verified && sellerPromoVisible ? (
+        <div className="nav-promo">
+          <div className="nav-promo__card" role="region" aria-label="Seller tools">
+            <button
+              type="button"
+              className="nav-promo__close"
+              aria-label="Close Seller Tools intro"
+              onClick={dismissSellerPromo}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <div className="nav-promo__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 3v18h18" />
+                <path d="M7 16l4-5 4 3 5-7" />
+              </svg>
+            </div>
+            <h3 className="nav-promo__title">Seller Tools</h3>
+            <p className="nav-promo__text">
+              Open Seller Tools to manage your storefront — or learn how to get verified.
+            </p>
+            <Link href="/seller" className="btn btn--outline-brand btn--sm btn--block nav-promo__btn">
+              Open Seller Tools
+            </Link>
           </div>
-          <h3 className="nav-promo__title">Seller Tools</h3>
-          <p className="nav-promo__text">Open Seller Tools to manage your storefront — or learn how to get verified.</p>
-          <Link href="/seller" className="btn btn--outline-brand btn--sm btn--block nav-promo__btn">
-            Open Seller Tools
-          </Link>
         </div>
-      </div>
+      ) : null}
 
       <div className="nav-create">
         <button

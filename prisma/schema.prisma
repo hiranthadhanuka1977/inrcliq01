@@ -148,6 +148,8 @@ model User {
   suspendReason     String?
   /// accepted | rejected. Null means not reviewed. Rejected guardians cannot approve children.
   guardianIdentityStatus String?
+  /// Opt-in Family Circle for adults with no linked minors. Cleared when they turn the service off.
+  familyCircleEnabledAt DateTime?
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
