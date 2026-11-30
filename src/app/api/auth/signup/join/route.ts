@@ -154,6 +154,19 @@ export async function POST(request: Request) {
         { status: 500 },
       );
     }
+    if (
+      message.includes("AgeZoneDefinition") ||
+      message.includes("User_ageZone_fkey") ||
+      message.includes("Foreign key constraint")
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Age settings for this date of birth are not ready on the server yet. Please try again shortly.",
+        },
+        { status: 500 },
+      );
+    }
     return NextResponse.json({ error: "Unable to complete signup." }, { status: 500 });
   }
 }
