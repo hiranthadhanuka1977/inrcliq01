@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AccountProfileAvatar from "@/components/feed/account/AccountProfileAvatar";
 import type { AccountProfile } from "@/lib/feed/account-profile";
+import { maskEmailAddress } from "@/lib/utils/email-display";
 
 function bareHandle(handle: string | null | undefined) {
   const trimmed = handle?.trim().replace(/^@/, "") ?? "";
@@ -102,7 +103,7 @@ export default function AccountProfileInfoView({
             <div className="account-profile__field">
               <dt className="account-profile__label">Email</dt>
               <dd className="account-profile__value account-profile__value--handle">
-                <span>{profile.email}</span>
+                <span>{maskEmailAddress(profile.email)}</span>
                 <Link
                   href="/feed/me/edit/email"
                   className="account-profile__handle-edit"

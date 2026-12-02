@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { EmailChangeVerifyNoticeButton } from "@/components/feed/account/EmailChangeVerifyNoticeButton";
 import { PasswordOtpNoticeButton } from "@/components/feed/account/PasswordOtpNoticeButton";
 import ThemeSwitcher from "@/components/feed/ThemeSwitcher";
 import CreatePostModal from "@/components/feed/account/CreatePostModal";
@@ -195,6 +196,7 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
           </div>
           <div className="left-nav__header-actions">
             <ThemeSwitcher />
+            <EmailChangeVerifyNoticeButton />
             <PasswordOtpNoticeButton />
           </div>
         </div>

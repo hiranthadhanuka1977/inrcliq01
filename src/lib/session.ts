@@ -73,6 +73,13 @@ export async function destroySession() {
   clearSessionCookie(cookieStore);
 }
 
+/** Ends every browser session for this account (used after sensitive changes). */
+export async function destroyAllSessionsForUser(userId: string) {
+  await prisma.session.deleteMany({ where: { userId } });
+  const cookieStore = await cookies();
+  clearSessionCookie(cookieStore);
+}
+
 export function clearSessionCookie(
   cookieStore: Awaited<ReturnType<typeof cookies>>,
 ) {

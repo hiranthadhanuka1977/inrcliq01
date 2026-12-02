@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Bump whenever Prisma models change so the Next.js global singleton is discarded. */
-const PRISMA_SCHEMA_VERSION = "20261130110000_family_circle_opt_in";
+const PRISMA_SCHEMA_VERSION = "20261202143000_email_change_reauth_code";
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;
@@ -50,7 +50,8 @@ function hasRequiredModels(client: PrismaClient | undefined): client is PrismaCl
       typeof client.feedPartnerKey?.findUnique === "function" &&
       typeof client.studioProject?.findMany === "function" &&
       typeof client.emailChangeRequest?.findFirst === "function" &&
-      typeof client.passwordChangeCode?.findFirst === "function",
+      typeof client.passwordChangeCode?.findFirst === "function" &&
+      typeof client.emailChangeReauthCode?.findFirst === "function",
   );
 }
 

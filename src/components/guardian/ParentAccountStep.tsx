@@ -4,18 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { COUNTRIES, US_STATES } from "@/lib/constants/locations";
 import { getSignupPasswordFieldError, isPasswordRequirementMet } from "@/lib/form-validation";
 import type { AuthenticatedGuardianProfile } from "@/lib/auth/guardian-flow";
-
-function maskEmailAddress(email: string) {
-  const trimmed = email.trim();
-  const atIndex = trimmed.indexOf("@");
-  if (atIndex <= 0) return "***";
-
-  const local = trimmed.slice(0, atIndex);
-  const domain = trimmed.slice(atIndex);
-  const visible = local.slice(0, Math.min(2, local.length));
-  const maskedLocal = `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}`;
-  return `${maskedLocal}${domain}`;
-}
+import { maskEmailAddress } from "@/lib/utils/email-display";
 
 function EyeToggleIcons({ revealed }: { revealed: boolean }) {
   return (

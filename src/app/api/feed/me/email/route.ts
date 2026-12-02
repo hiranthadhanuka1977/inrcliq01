@@ -9,10 +9,17 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email : "";
-    const result = await requestEmailChange(user.id, email);
+    const password = typeof body.password === "string" ? body.password : undefined;
+    const code = typeof body.code === "string" ? body.code : undefined;
+    const result = await requestEmailChange(user.id, email, { password, code });
 
     if (!result.ok) {
-      const status = result.error === "Another account already uses that email." ? 409 : 400;
+      const status =
+        result.error === "Another account already uses that email."
+          ? 409
+          : result.error.includes("password") || result.error.includes("code")
+            ? 401
+            : 400;
       return NextResponse.json(
         { error: result.error, cooldownRemaining: "cooldownRemaining" in result ? result.cooldownRemaining : undefined },
         { status },

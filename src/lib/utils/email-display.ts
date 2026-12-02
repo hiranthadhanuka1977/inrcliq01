@@ -1,6 +1,19 @@
 const VERIFY_EMAIL_PILL_MAX_LENGTH = 30;
 const SOCIAL_PROTOTYPE_EMAIL_DOMAIN = "@prototype.inrcliq.local";
 
+/** Masks the local part of an email while leaving the domain visible. */
+export function maskEmailAddress(email: string) {
+  const trimmed = email.trim();
+  const atIndex = trimmed.indexOf("@");
+  if (atIndex <= 0) return "***";
+
+  const local = trimmed.slice(0, atIndex);
+  const domain = trimmed.slice(atIndex);
+  const visible = local.slice(0, Math.min(2, local.length));
+  const maskedLocal = `${visible}${"*".repeat(Math.max(3, local.length - visible.length))}`;
+  return `${maskedLocal}${domain}`;
+}
+
 export function isSocialPrototypeEmail(email: string) {
   return (email || "").trim().toLowerCase().endsWith(SOCIAL_PROTOTYPE_EMAIL_DOMAIN);
 }

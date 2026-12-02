@@ -89,6 +89,58 @@ export function buildEmailChangeEmail(verifyUrl: string) {
   return { subject, text, html };
 }
 
+export function buildEmailChangeReauthCodeEmail(code: string) {
+  const subject = "Your InrCliq email-change code";
+  const text = `Your InrCliq code to confirm an email change is ${code}. It expires soon.\n\nIf you did not try to change your email, you can ignore this message and keep using your current address.`;
+  const html = layout(
+    subject,
+    `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;">Confirm it’s you</h1>
+     <p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#484848;">
+       Enter this one-time code before choosing a new email address:
+     </p>
+     <p style="margin:0;font-size:32px;font-weight:700;letter-spacing:0.24em;color:${BRAND_COLOR};">${escapeHtml(code)}</p>
+     <p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#717171;">
+       This code expires soon. If you did not ask to change your email, ignore this message.
+     </p>`,
+  );
+
+  return { subject, text, html };
+}
+
+export function buildEmailChangeRequestedAlertEmail(newEmail: string) {
+  const subject = "Email change requested on your InrCliq account";
+  const text = `Someone requested changing your InrCliq sign-in email to ${newEmail}.\n\nYour current email stays active until the new address is confirmed. If this was not you, sign in and review your account, or contact support.`;
+  const html = layout(
+    subject,
+    `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;">Email change requested</h1>
+     <p style="margin:0;font-size:16px;line-height:1.6;color:#484848;">
+       Someone asked to change your InrCliq sign-in email to <strong>${escapeHtml(newEmail)}</strong>.
+     </p>
+     <p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#484848;">
+       Your current email stays active until the new address is confirmed. If this was not you, sign in and secure your account.
+     </p>`,
+  );
+
+  return { subject, text, html };
+}
+
+export function buildEmailChangeCompletedAlertEmail(newEmail: string) {
+  const subject = "Your InrCliq email was changed";
+  const text = `Your InrCliq sign-in email is now ${newEmail}.\n\nAll existing sessions were signed out. If this was not you, contact support immediately.`;
+  const html = layout(
+    subject,
+    `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;">Your email was changed</h1>
+     <p style="margin:0;font-size:16px;line-height:1.6;color:#484848;">
+       Your InrCliq sign-in email is now <strong>${escapeHtml(newEmail)}</strong>.
+     </p>
+     <p style="margin:16px 0 0;font-size:16px;line-height:1.6;color:#484848;">
+       All existing sessions were signed out for your protection. If this was not you, contact support immediately.
+     </p>`,
+  );
+
+  return { subject, text, html };
+}
+
 export function buildLoginCodeEmail(code: string) {
   const subject = "Your InrCliq login code";
   const text = `Your InrCliq login code is ${code}. It expires soon.\n\nIf you did not try to log in, you can ignore this email.`;

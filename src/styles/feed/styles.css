@@ -167,6 +167,12 @@
   width: 100%;
 }
 
+.password-otp-notice__panel .verify-email-inbox__link {
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
 .dot {
   color: var(--color-brand-primary);
 }

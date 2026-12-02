@@ -2,12 +2,20 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { getAppUrl } from "@/lib/api-helpers";
+import { verifyPassword } from "@/lib/auth/credentials";
+import { findValidEmailChangeReauthCode } from "@/lib/auth/email-change-reauth";
 import {
   EMAIL_VERIFY_COOLDOWN_SECONDS,
   EMAIL_VERIFY_EXPIRY_HOURS,
 } from "@/lib/auth/email-verification.constants";
-import { sendEmailChangeEmail } from "@/lib/email/notifications";
+import {
+  sendEmailChangeCompletedAlertEmail,
+  sendEmailChangeEmail,
+  sendEmailChangeRequestedAlertEmail,
+} from "@/lib/email/notifications";
+import { isChosenPassword } from "@/lib/feed/profile-completion";
 import { prisma } from "@/lib/prisma";
+import { destroyAllSessionsForUser } from "@/lib/session";
 import { parseEmail } from "@/lib/validation";
 
 function cooldownRemaining(createdAt: Date) {
@@ -16,7 +24,45 @@ function cooldownRemaining(createdAt: Date) {
   return remaining > 0 ? remaining : 0;
 }
 
-export async function requestEmailChange(userId: string, rawEmail: string) {
+type ReauthProof = {
+  password?: string;
+  code?: string;
+};
+
+async function verifyStepUp(userId: string, passwordHash: string | null, proof: ReauthProof) {
+  const password = typeof proof.password === "string" ? proof.password : "";
+  const code = typeof proof.code === "string" ? proof.code.trim() : "";
+
+  if (password && isChosenPassword(passwordHash)) {
+    const matches = await verifyPassword(password, passwordHash!);
+    if (!matches) {
+      return { ok: false as const, error: "That password is incorrect." };
+    }
+    return { ok: true as const, reauthCodeId: null as string | null };
+  }
+
+  if (code) {
+    const record = await findValidEmailChangeReauthCode(userId, code);
+    if (!record) {
+      return { ok: false as const, error: "That code is incorrect or has expired." };
+    }
+    return { ok: true as const, reauthCodeId: record.id };
+  }
+
+  if (isChosenPassword(passwordHash)) {
+    return {
+      ok: false as const,
+      error: "Enter your password or a code sent to your current email.",
+    };
+  }
+
+  return {
+    ok: false as const,
+    error: "Enter the code sent to your current email.",
+  };
+}
+
+export async function requestEmailChange(userId: string, rawEmail: string, proof: ReauthProof) {
   const parsed = parseEmail(rawEmail);
   if (!parsed.success) {
     return {
@@ -28,11 +74,16 @@ export async function requestEmailChange(userId: string, rawEmail: string) {
   const newEmail = parsed.data.toLowerCase();
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true },
+    select: { id: true, email: true, passwordHash: true },
   });
   if (!user) return { ok: false as const, error: "User not found." };
   if (newEmail === user.email.toLowerCase()) {
     return { ok: false as const, error: "That is already your email address." };
+  }
+
+  const stepUp = await verifyStepUp(user.id, user.passwordHash, proof);
+  if (!stepUp.ok) {
+    return { ok: false as const, error: stepUp.error };
   }
 
   const [userTaken, creatorTaken] = await Promise.all([
@@ -67,21 +118,29 @@ export async function requestEmailChange(userId: string, rawEmail: string) {
   const tokenHash = await bcrypt.hash(rawToken, 10);
   const expiresAt = new Date(Date.now() + EMAIL_VERIFY_EXPIRY_HOURS * 60 * 60 * 1000);
   const usedAt = new Date();
+  const oldEmail = user.email;
 
-  await prisma.$transaction([
-    prisma.emailChangeRequest.updateMany({
+  await prisma.$transaction(async (tx) => {
+    await tx.emailChangeRequest.updateMany({
       where: { userId, usedAt: null },
       data: { usedAt },
-    }),
-    prisma.emailChangeRequest.create({
+    });
+    await tx.emailChangeRequest.create({
       data: { userId, newEmail, tokenHash, expiresAt },
-    }),
-  ]);
+    });
+    if (stepUp.reauthCodeId) {
+      await tx.emailChangeReauthCode.update({
+        where: { id: stepUp.reauthCodeId },
+        data: { usedAt },
+      });
+    }
+  });
 
   const verifyUrl = `${getAppUrl()}/api/feed/me/email/verify?token=${rawToken}`;
   await sendEmailChangeEmail(newEmail, verifyUrl);
+  await sendEmailChangeRequestedAlertEmail(oldEmail, newEmail);
 
-  return { ok: true as const, email: newEmail };
+  return { ok: true as const, email: newEmail, verifyUrl };
 }
 
 export async function confirmEmailChange(rawToken: string) {
@@ -104,6 +163,8 @@ export async function confirmEmailChange(rawToken: string) {
   if (!match) return { ok: false as const, reason: "invalid" as const };
   const request = match;
 
+  let oldEmail = "";
+
   try {
     await prisma.$transaction(async (tx) => {
       const taken = await tx.user.findFirst({
@@ -123,6 +184,7 @@ export async function confirmEmailChange(rawToken: string) {
         },
       });
       if (!user) throw new Error("INVALID");
+      oldEmail = user.email;
 
       const creator = user.creatorProfile;
       const syncCreator = creator != null && creator.email.toLowerCase() === user.email.toLowerCase();
@@ -170,6 +232,11 @@ export async function confirmEmailChange(rawToken: string) {
       return { ok: false as const, reason: "taken" as const };
     }
     throw error;
+  }
+
+  await destroyAllSessionsForUser(request.userId);
+  if (oldEmail) {
+    await sendEmailChangeCompletedAlertEmail(oldEmail, request.newEmail);
   }
 
   return { ok: true as const, email: request.newEmail };

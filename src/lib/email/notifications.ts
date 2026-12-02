@@ -9,6 +9,9 @@ import {
   buildParentInviteEmail,
   buildProfileCompleteEmail,
   buildEmailChangeEmail,
+  buildEmailChangeReauthCodeEmail,
+  buildEmailChangeRequestedAlertEmail,
+  buildEmailChangeCompletedAlertEmail,
   buildVerificationEmail,
 } from "@/lib/email/templates";
 
@@ -20,6 +23,21 @@ export async function sendVerificationEmail(email: string, verifyUrl: string) {
 export async function sendEmailChangeEmail(email: string, verifyUrl: string) {
   const message = buildEmailChangeEmail(verifyUrl);
   await sendEmailSafely({ to: email, ...message }, "email-change");
+}
+
+export async function sendEmailChangeReauthCodeEmail(email: string, code: string) {
+  const message = buildEmailChangeReauthCodeEmail(code);
+  return sendEmailSafely({ to: email, ...message }, "email-change-reauth");
+}
+
+export async function sendEmailChangeRequestedAlertEmail(email: string, newEmail: string) {
+  const message = buildEmailChangeRequestedAlertEmail(newEmail);
+  await sendEmailSafely({ to: email, ...message }, "email-change-requested");
+}
+
+export async function sendEmailChangeCompletedAlertEmail(email: string, newEmail: string) {
+  const message = buildEmailChangeCompletedAlertEmail(newEmail);
+  await sendEmailSafely({ to: email, ...message }, "email-change-completed");
 }
 
 export async function sendLoginCodeEmail(email: string, code: string) {

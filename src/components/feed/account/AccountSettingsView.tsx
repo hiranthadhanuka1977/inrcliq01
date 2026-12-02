@@ -18,7 +18,7 @@ const SETTING_GROUPS = [
     id: "account",
     label: "Account",
     items: [
-      { id: "email", label: "Email", detail: "Address used to sign in and receive codes" },
+      { id: "email", label: "Email", detail: "Primary address for login and communication" },
       { id: "password", label: "Password", detail: "Change the password for this account" },
     ],
   },

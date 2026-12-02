@@ -36,10 +36,11 @@ A **verified creator badge** (star and Verified chip) means the profile or linke
 | Screen | Path | Story |
 | --- | --- | --- |
 | Your profile | `/feed/me` | AP-01 to AP-12 |
-| Profile information | `/feed/me/edit` | AP-13 to AP-15 |
+| Profile information | `/feed/me/edit` | AP-13 to AP-14 |
 | Change name | `/feed/me/edit/name` | AP-16 |
 | Change or set handle | `/feed/me/edit/handle` | AP-17 |
 | Change email | `/feed/me/edit/email` | AP-18 |
+| Email updated (after verification link) | `/account/email-changed` | AP-15 |
 | Profile completion | `/feed/me/completion` | AP-19 to AP-20 |
 | Set a password | `/feed/me/password` | AP-21 |
 | Confirm you are an adult | `/feed/me/adult` | AP-22 |
@@ -241,12 +242,18 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 
 ### AP-15 — Know that my email change finished
 
-**As a** member who just confirmed a new email, **I want** a confirmation on profile information, **so that** I know the address changed.
+**As a** member who just confirmed a new email, **I want** a dedicated success screen before I sign back in, **so that** I know the change worked and why I was signed out.
 
 **Acceptance criteria**
 
-- Arriving with the email-updated flag shows “Your email address is updated.”
-- The email field shows the new address.
+- After a successful verification link, the change is committed, every session for the account is destroyed, and the browser is redirected to `/account/email-changed` (not directly to sign-in).
+- The page is available without a signed-in session and uses the same signed-out account layout as other authentication screens. The document title is “Email updated · INRCLIQ”.
+- The heading is “Email updated” with subtitle “Your sign-in email change is complete.”
+- Status copy explains that the account now uses the confirmed new address and that every active session was signed out, including the browser used to open the link.
+- When the verify redirect includes a masked new address, copy says “Sign in with your new address: {masked}.” Otherwise it says “Sign in with your new email address.”
+- A primary **Sign in** control links to `/` (the normal sign-in entry). Success is not confirmed only by landing on sign-in with a query flag such as `emailChanged=1`.
+- After signing in with the new address, profile information shows the masked new email.
+- Opening the verification link does not return to profile information with an “email updated” banner; that path is not used for this flow.
 
 ### AP-16 — Change my name
 
@@ -272,20 +279,29 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 - Save returns to profile information and the handle field updates.
 - Cancel returns without saving.
 
-### AP-18 — Change my email after I confirm it
+### AP-18 — Change my email
 
-**As a** member, **I want** to move the account to a new email only after I open a verification link, **so that** I do not lose access to an address I do not control.
+**As a** member, **I want** to change my sign-in email only after I prove it is me and confirm the new address, **so that** nobody else can change it or lock me out.
 
 **Acceptance criteria**
 
-- The pencil on Email opens `/feed/me/edit/email`.
-- The current address stays the sign-in email until the new one is confirmed.
-- An empty or invalid address is rejected. The current address is rejected with “That is already your email address.”
-- “Send verification email” sends a link to the new address and tells the member that the current address still applies.
-- “Use a different email” returns to the form. “Back to profile information” leaves the sent state.
-- Opening an invalid or expired link shows “That verification link is invalid or has expired.”
+- The pencil on Email on profile information opens `/feed/me/edit/email`.
+- On profile information and throughout the change flow, the current email is shown masked.
+- Before choosing a new email, the member completes step-up reauthentication:
+  - With a password on the account: enter the current password, or switch to a one-time code sent to the current email.
+  - Without a password: request a one-time code to the current email (`Send code` / `Send code again`, with cooldown between sends).
+  - Successful verification continues to the new-email step. **Cancel** on reauth returns to profile information.
+- On the new-email step, the member enters a valid new address. Empty or invalid addresses are rejected. The current address is rejected with “That is already your email address.”
+- **Send verification email** submits the new address with step-up proof (the password or code from reauth) on the change request.
+- After send succeeds, the sent state explains that a link was sent to the new address, the masked current address still applies for sign-in, and the masked current address was emailed about the request.
+- The sent state shows a note with icon: if the verification email was not received, start over and request a new one.
+- The sent state offers **Back to profile information** and **Start over** (returns to reauth). It does not offer “Use a different email.”
+- In prototype builds, a control-support inbox notice may show a clickable verification link (the change API may also return that URL).
+- The verification link goes to the new address only. The old address receives a request alert email when the change is requested.
+- Opening a valid verification link confirms the change, destroys all sessions for the account, and redirects to `/account/email-changed` with the masked new address in the query string when available (see AP-15). The member is not sent straight to sign-in at `/` with only a query parameter as confirmation.
+- Opening an invalid or expired link shows “That verification link is invalid or has expired.” on the change-email page while the session still applies.
 - If another account claims the address before confirmation, the page shows “That email was claimed by another account before you confirmed it.”
-- After a successful confirmation, profile information shows the notice in AP-15.
+- After confirmation, the old address also receives a completed-change alert email.
 
 ---
 

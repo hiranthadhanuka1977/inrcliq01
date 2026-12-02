@@ -22,7 +22,11 @@ export default async function ChangeEmailPage({
   return (
     <div className="app-shell">
       <LeftNav firstName={profile.firstName} />
-      <ChangeEmailView currentEmail={profile.email} error={pageError} />
+      <ChangeEmailView
+        currentEmail={profile.email}
+        hasPassword={profile.hasPassword}
+        error={pageError}
+      />
       <MobileNav />
     </div>
   );
