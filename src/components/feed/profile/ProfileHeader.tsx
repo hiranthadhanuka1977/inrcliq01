@@ -812,7 +812,29 @@ export default function ProfileHeader({ profile, following, onFollowingChange }:
             </div>
           </div>
 
-          <p className="profile-header__bio">{profile.bio}</p>
+          {profile.bio || (isOwnProfile && profile.verified) ? (
+            <div className="profile-header__bio-row">
+              {profile.bio ? <p className="profile-header__bio">{profile.bio}</p> : null}
+              {isOwnProfile && profile.verified ? (
+                <Link
+                  href="/seller/settings/bio"
+                  className="profile-header__bio-edit"
+                  aria-label={profile.bio ? "Edit short bio" : "Add short bio"}
+                  title={profile.bio ? "Edit short bio" : "Add short bio"}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 20h9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    <path
+                      d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="profile-header__footer">
             <div className="profile-header__actions" aria-label="Profile actions">

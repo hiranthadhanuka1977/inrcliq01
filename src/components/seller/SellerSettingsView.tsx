@@ -36,6 +36,21 @@ export function SellerSettingsView({
           </Link>
         </li>
         <li>
+          <Link href="/seller/settings/bio" className="seller-settings-card">
+            <span className="seller-settings-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 6h16" />
+                <path d="M4 12h16" />
+                <path d="M4 18h10" />
+              </svg>
+            </span>
+            <span className="seller-settings-card__copy">
+              <strong>Short bio</strong>
+              <span>Update the short description fans read under your name on your public profile.</span>
+            </span>
+          </Link>
+        </li>
+        <li>
           <Link href="/seller/collection?tab=setup" className="seller-settings-card">
             <span className="seller-settings-card__icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

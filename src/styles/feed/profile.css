@@ -772,12 +772,39 @@ button.profile-header__stat:focus-visible {
   font-weight: 600;
 }
 
-.profile-header__bio {
+.profile-header__bio-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
   margin: var(--space-4) 0 0;
+}
+
+.profile-header__bio {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: none;
   font-size: 0.88rem;
   line-height: 1.55;
   color: var(--color-text-secondary);
+}
+
+.profile-header__bio-edit {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.profile-header__bio-edit:hover,
+.profile-header__bio-edit:focus-visible {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
 }
 
 .profile-header__footer {

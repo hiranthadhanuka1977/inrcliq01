@@ -2752,6 +2752,19 @@ a.seller-calendar__detail-item:focus-visible {
   max-width: 48rem;
 }
 
+.seller-bio-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-width: 40rem;
+}
+
+.seller-bio-editor__meta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
 .seller-cover-editor__preview {
   position: relative;
   overflow: hidden;
