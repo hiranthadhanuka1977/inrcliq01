@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { suggestHandle } from "@/lib/auth/credentials";
+import { isTemporaryHandle } from "@/lib/auth/temporary-handle";
 import { isHandleRequirementMet, validateHandle } from "@/lib/form-validation";
 
 function bareHandle(value: string | null | undefined) {
@@ -28,13 +29,14 @@ export default function ChangeHandleView({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!existing) {
+    if (!existing || isTemporaryHandle(existing)) {
       setHandle(suggestHandle(firstName ?? "", lastName ?? ""));
     }
     handleRef.current?.focus();
   }, [existing, firstName, lastName]);
 
   const changing = Boolean(existing);
+  const fromTemporary = isTemporaryHandle(existing);
   const requirementMet = isHandleRequirementMet(handle);
 
   async function handleSubmit(event: FormEvent) {
@@ -79,12 +81,18 @@ export default function ChangeHandleView({
       <div className="account-profile__card">
         <p className="account-profile__eyebrow">Account</p>
         <h1 className="account-profile__name">
-          {changing ? "Change your handle" : "Choose your handle"}
+          {fromTemporary
+            ? "Change your temporary handle"
+            : changing
+              ? "Change your handle"
+              : "Choose your handle"}
         </h1>
         <p className="account-profile__handle">
-          {changing
-            ? "Update the @name people use to find and mention you."
-            : "Your unique @name on InrCliq — how others find and mention you."}
+          {fromTemporary
+            ? "Pick the @name you want on your profile — we assigned a temporary one when you skipped handle setup."
+            : changing
+              ? "Update the @name people use to find and mention you."
+              : "Your unique @name on InrCliq — how others find and mention you."}
         </p>
 
         <form onSubmit={(event) => void handleSubmit(event)}>

@@ -77,8 +77,8 @@ export function HandleForm({
       <h1>Choose your handle</h1>
       <p className="subtitle mt-2">Your unique @name on InrCliq — how others find and mention you.</p>
       <p className="password-alt mt-6">
-        You can skip choosing a handle and continue onboarding. You can always set your @name later in account
-        settings.
+        You can skip choosing a handle and continue onboarding. We&apos;ll assign a temporary @name (starting with
+        inrcliq) that you can change anytime in account settings.
       </p>
 
       <form onSubmit={handleSubmit}>
@@ -154,8 +154,8 @@ export function HandleForm({
             </svg>
           </button>
           <span className="help-tip__content" id="handle-skip-tip" role="tooltip">
-            When you skip, others may not be able to @mention you until you choose a handle. You can add one anytime in
-            account settings.
+            When you skip, we assign a temporary handle so your account still has an @name. Change it anytime in account
+            settings.
           </span>
         </span>
       </div>

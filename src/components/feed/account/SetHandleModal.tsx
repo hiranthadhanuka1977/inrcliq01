@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { suggestHandle } from "@/lib/auth/credentials";
+import { isTemporaryHandle } from "@/lib/auth/temporary-handle";
 import { useDialogA11y } from "@/lib/accessibility/useDialogA11y";
 import {
   isHandleRequirementMet,
@@ -62,13 +63,19 @@ export default function SetHandleModal({
     }
     if (!initialized) {
       const existing = bareHandle(initialHandle);
-      setHandle(existing || suggestHandle(firstName ?? "", lastName ?? ""));
+      setHandle(
+        existing && !isTemporaryHandle(existing)
+          ? existing
+          : suggestHandle(firstName ?? "", lastName ?? ""),
+      );
       setInitialized(true);
     }
     handleRef.current?.focus();
   }, [firstName, initialHandle, initialized, lastName, open]);
 
-  const changing = Boolean(bareHandle(initialHandle));
+  const existingBare = bareHandle(initialHandle);
+  const changing = Boolean(existingBare);
+  const fromTemporary = isTemporaryHandle(existingBare);
   const requirementMet = isHandleRequirementMet(handle);
 
   async function submit() {
@@ -134,12 +141,18 @@ export default function SetHandleModal({
           ×
         </button>
         <h2 id={titleId} className="set-handle-modal__title">
-          {changing ? "Change your handle" : "Choose your handle"}
+          {fromTemporary
+            ? "Change your temporary handle"
+            : changing
+              ? "Change your handle"
+              : "Choose your handle"}
         </h2>
         <p className="set-handle-modal__subtitle">
-          {changing
-            ? "Update the @name people use to find and mention you."
-            : "Your unique @name on InrCliq — how others find and mention you."}
+          {fromTemporary
+            ? "Pick the @name you want on your profile — we assigned a temporary one when you skipped handle setup."
+            : changing
+              ? "Update the @name people use to find and mention you."
+              : "Your unique @name on InrCliq — how others find and mention you."}
         </p>
 
         <div className="field">

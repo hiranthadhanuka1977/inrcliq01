@@ -1,3 +1,5 @@
+import { hasChosenHandle, isTemporaryHandle } from "@/lib/auth/temporary-handle";
+
 export type ProfileCompletionAccountType = "ADULT" | "GUARDIAN" | "MINOR";
 
 export type ProfileCompletionInput = {
@@ -38,9 +40,11 @@ export function buildProfileCompletion(input: ProfileCompletionInput) {
     {
       id: "handle",
       label: "Handle setup",
-      intro: "Your public @name on InrCliq.",
-      done: Boolean(input.handle?.trim().replace(/^@/, "")),
-      actionLabel: "Set handle",
+      intro: isTemporaryHandle(input.handle)
+        ? "Replace your temporary @name with one you choose."
+        : "Your public @name on InrCliq.",
+      done: hasChosenHandle(input.handle),
+      actionLabel: isTemporaryHandle(input.handle) ? "Change handle" : "Set handle",
       href: "/feed/me/edit/handle",
     },
     {

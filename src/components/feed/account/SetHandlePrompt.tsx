@@ -7,10 +7,13 @@ const STORAGE_KEY = "inrcliq:set-handle-prompt-dismissed";
 export default function SetHandlePrompt({
   firstName,
   dismissKey = null,
+  temporary = false,
   onSetHandle,
 }: {
   firstName: string | null;
   dismissKey?: string | null;
+  /** Auto-assigned `inrcliq` + digits from onboarding skip. */
+  temporary?: boolean;
   onSetHandle: () => void;
 }) {
   const titleId = useId();
@@ -53,14 +56,22 @@ export default function SetHandlePrompt({
       </div>
       <p className="first-post-prompt__eyebrow">Profile setup · First step</p>
       <h2 id={titleId} className="first-post-prompt__title">
-        {firstName ? `${firstName}, choose your @handle` : "Choose your @handle"}
+        {temporary
+          ? firstName
+            ? `${firstName}, change your temporary @handle`
+            : "Change your temporary @handle"
+          : firstName
+            ? `${firstName}, choose your @handle`
+            : "Choose your @handle"}
       </h2>
       <p className="first-post-prompt__text">
-        Your handle is how people find and mention you on InrCliq. Pick one now so your profile is easy to share.
+        {temporary
+          ? "We gave you a temporary handle so you can keep going. Pick your own @name so people can find and mention you easily."
+          : "Your handle is how people find and mention you on InrCliq. Pick one now so your profile is easy to share."}
       </p>
       <div className="first-post-prompt__actions">
         <button type="button" className="btn btn--primary btn--sm first-post-prompt__cta" onClick={onSetHandle}>
-          Set handle
+          {temporary ? "Change handle" : "Set handle"}
         </button>
         <button type="button" className="first-post-prompt__later" onClick={dismiss}>
           Later

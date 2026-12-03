@@ -4,7 +4,7 @@
 **Area:** Account profile (`/feed/me` and the screens opened from it)  
 **Status:** As built  
 **Audience:** Product, design, and engineering  
-**Date:** 22 November 2026
+**Date:** 3 December 2026
 
 This document describes the signed-in account profile: what a member can see and do today. Stories that are listed in the interface but have no behavior are called out as not yet delivered, so they are not treated as working features.
 
@@ -57,7 +57,7 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 5. Adult identity counts as complete when status is `submitted` or `accepted`. `rejected` blocks a new attempt and shows an error.
 6. Minors are excluded from the adult-identity completion item. Adults and guardians include it. Completion percent is completed items divided by the items that apply, rounded.
 7. Prompts on the profile are remembered per member in this browser. Dismissing one does not dismiss the others.
-8. Only one setup prompt appears at a time, in this order: no handle → set handle; handle and no posts → first post; handle and at least one post → share. The adult prompt can appear above that prompt for an unverified adult.
+8. Only one setup prompt appears at a time, in this order: no handle or a temporary handle (`inrcliq` + digits, assigned when handle setup is skipped in onboarding) → set or change handle; a chosen handle and no posts → first post; a chosen handle and at least one post → share. The adult prompt can appear above that prompt for an unverified adult.
 9. The public-profile shortcut appears only when a public profile link exists and a handle is set.
 10. Settings rows other than Password are visible and do nothing.
 
@@ -138,29 +138,41 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 - “Later” or dismiss hides the prompt on this browser for this member.
 - Guardians and minors do not see this prompt. A verified or submitted adult does not see it.
 
-### AP-07 — Be asked to choose a handle
+### AP-07 — Be asked to change a temporary handle
 
-**As a** member with no handle, **I want** a prompt to set one, **so that** people can find and mention me.
+**As a** member with a temporary handle, **I want** a prompt to change it, **so that** people can find and mention me by a name I chose.
 
-**Acceptance criteria**
-
-- The prompt appears when no handle is set and it has not been dismissed on this browser.
-- “Set handle” opens the handle dialog on this page. It does not leave the profile.
-- “Later” or dismiss hides it for this member on this browser.
-- The first-post and share prompts do not appear while this prompt is the active setup step.
-
-### AP-08 — Choose a handle without leaving the profile
-
-**As a** member, **I want** to set my handle in a dialog, **so that** I can finish the prompt in place.
+A **temporary handle** is assigned when the member skips handle setup in onboarding, so skipping always leaves an @name on the account. It is `inrcliq` followed only by digits (stored without `@`). Any other stored handle is a **chosen handle**. A temporary handle is unfinished for setup and for profile completion.
 
 **Acceptance criteria**
 
-- The field is prefixed with `@`. If no handle exists, it is prefilled from the first and last name.
-- The handle is required, at most 24 characters, with no spaces, and only letters, numbers, underscores, and periods.
-- An invalid value shows the matching field error and is not saved.
-- Save stores the handle, closes the dialog, shows `@handle` on the profile, removes Set now, and refreshes completion.
-- A handle already taken, or any other save failure, shows the service error, or “Unable to save handle.”
-- Closing the dialog does not change the handle.
+- The prompt is the first setup step. It appears when the stored handle is temporary, and it has not been dismissed on this browser for this member.
+- Eyebrow: “Profile setup · First step”.
+- Title is “{first name}, change your temporary @handle”, or “Change your temporary @handle” when there is no first name.
+- Copy: “We gave you a temporary handle so you can keep going. Pick your own @name so people can find and mention you easily.”
+- Primary action is **Change handle**. It opens the handle dialog on this page (AP-08). The profile does not navigate away.
+- **Later** or dismiss hides the prompt for this member on this browser. Dismissing it does not dismiss the other setup prompts.
+- The first-post and share prompts do not appear while this prompt is the active setup step. After a chosen handle is saved, the next prompt is the first post when there are no posts, or share when there is at least one post.
+- On the profile card, a temporary handle shows `@handle` and **Change**, which opens the same dialog. A chosen handle shows `@handle` with no action.
+- Profile completion leaves Handle setup open until a chosen handle is saved. The checklist intro is “Replace your temporary @name with one you choose.” and the action is **Change handle**, which opens `/feed/me/edit/handle`.
+
+### AP-08 — Change your handle
+
+**As a** member, **I want** to change my @handle from the profile or from profile information, **so that** people find and mention me by the name I chose.
+
+Every account already has a handle: a temporary one, or a chosen one. The dialog and the page use the same form.
+
+**Acceptance criteria**
+
+- From `/feed/me`, **Change** on a temporary handle and **Change handle** on the setup prompt (AP-07) open the dialog on this page.
+- From profile information (AP-17), the pencil opens `/feed/me/edit/handle`. The page title is “Change handle · INRCLIQ”.
+- A temporary handle uses the heading “Change your temporary handle”. A chosen handle uses “Change your handle”.
+- The field is labelled Handle and shows an `@`. A chosen handle is filled in. A temporary handle is replaced by a suggestion from the member’s name.
+- A handle has no spaces, is at most 24 characters, and uses only letters, numbers, underscores, and periods. An empty or invalid value is not saved, and the field says why.
+- **Save handle** replaces the stored handle. While it saves, the form cannot be edited or cancelled.
+- From the dialog, saving a chosen handle updates the profile card and ends the temporary-handle prompt. From the page, save returns to profile information with the new handle.
+- A taken handle shows “This handle is already taken.” Any other failure shows the service error, or “Unable to save handle.”
+- Cancel closes the dialog, or returns to profile information, without saving.
 
 ### AP-09 — Be asked to share a first post
 
@@ -273,11 +285,8 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 
 **Acceptance criteria**
 
-- The pencil opens `/feed/me/edit/handle`. The title is “Choose your handle” when none exists, and “Change your handle” when one does.
-- An empty handle is prefilled from the name. An existing handle is shown without `@`.
-- The same handle rules as AP-08 apply.
-- Save returns to profile information and the handle field updates.
-- Cancel returns without saving.
+- The pencil opens `/feed/me/edit/handle`. Field, validation, save, cancel, and errors follow AP-08.
+- Save returns to profile information with the handle field updated.
 
 ### AP-18 — Change my email
 
@@ -322,7 +331,7 @@ Deep link: `/feed/me?tab=followers`, `following`, or `subscriptions`. Any other 
 | Item | Meaning of done | Action |
 | --- | --- | --- |
 | Password setup | Member chose a password | Set a password → `/feed/me/password` |
-| Handle setup | A handle is stored | Set handle → `/feed/me/edit/handle` |
+| Handle setup | A chosen handle is stored (not temporary) | Set handle or Change handle → `/feed/me/edit/handle` |
 | Shared your first post | At least one post | Create post, on this page |
 | Profile photo | A photo is stored | Add photo, on this page |
 | Confirm you are an adult | Identity submitted or accepted | Confirm → `/feed/me/adult` |

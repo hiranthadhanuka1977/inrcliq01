@@ -9,6 +9,7 @@ import ComposerImageEditor from "@/components/feed/account/ComposerImageEditor";
 import ConfirmAdultPrompt from "@/components/feed/account/ConfirmAdultPrompt";
 import FirstPostPromptCard from "@/components/feed/account/FirstPostPromptCard";
 import SetHandleModal from "@/components/feed/account/SetHandleModal";
+import { hasChosenHandle, isTemporaryHandle } from "@/lib/auth/temporary-handle";
 import SetHandlePrompt from "@/components/feed/account/SetHandlePrompt";
 import ShareOnSocialPrompt from "@/components/feed/account/ShareOnSocialPrompt";
 import ProtectionTierIcon from "@/components/guardian/ProtectionTierIcon";
@@ -153,6 +154,8 @@ export default function AccountProfileView({
   }, [profile.handle]);
 
   const hasHandle = Boolean(currentHandle?.trim());
+  const chosenHandle = hasChosenHandle(currentHandle);
+  const temporaryHandle = isTemporaryHandle(currentHandle);
   const completion = buildProfileCompletion({
     hasPassword: profile.hasPassword,
     handle: currentHandle,
@@ -312,7 +315,7 @@ export default function AccountProfileView({
               <p className="account-profile__handle">
                 {hasHandle ? `@${currentHandle}` : "No handle set"}
               </p>
-              {!hasHandle ? (
+              {!chosenHandle ? (
                 <>
                   <span className="account-profile__handle-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -325,7 +328,7 @@ export default function AccountProfileView({
                     className="btn btn--sm btn--secondary account-profile__handle-set"
                     onClick={openHandleModal}
                   >
-                    Set now
+                    {temporaryHandle ? "Change" : "Set now"}
                   </button>
                 </>
               ) : null}
@@ -453,10 +456,11 @@ export default function AccountProfileView({
           <ConfirmAdultPrompt firstName={profile.firstName} dismissKey={profile.id} />
         ) : null}
 
-        {!hasHandle ? (
+        {!chosenHandle ? (
           <SetHandlePrompt
             firstName={profile.firstName}
             dismissKey={profile.id}
+            temporary={temporaryHandle}
             onSetHandle={openHandleModal}
           />
         ) : profile.postCount === 0 ? (

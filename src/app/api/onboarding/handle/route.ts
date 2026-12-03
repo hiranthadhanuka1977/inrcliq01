@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { onboardingStepAllows } from "@/lib/auth/onboarding";
 import { requireSessionUser } from "@/lib/api-helpers";
 import { prisma } from "@/lib/prisma";
+import { assignTemporaryHandle } from "@/lib/auth/temporary-handle.server";
 import { setUserHandle } from "@/lib/feed/set-user-handle";
 
 export async function POST(request: Request) {
@@ -17,6 +18,11 @@ export async function POST(request: Request) {
     const skip = Boolean(body.skip);
 
     if (skip) {
+      const assign = await assignTemporaryHandle(user.id);
+      if (!assign.ok) {
+        return NextResponse.json({ error: assign.error }, { status: 500 });
+      }
+
       await prisma.user.update({
         where: { id: user.id },
         data: { onboardingStep: "interests" },
