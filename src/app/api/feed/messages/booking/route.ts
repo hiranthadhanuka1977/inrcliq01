@@ -134,6 +134,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Creator not found." }, { status: 404 });
     }
 
+    const owner = await prisma.creatorUser.findUnique({
+      where: { id: creatorId },
+      select: { userId: true, name: true },
+    });
+    if (owner?.userId && owner.userId === user.id) {
+      return NextResponse.json(
+        { error: "You can’t book a special request with yourself." },
+        { status: 403 },
+      );
+    }
+    creatorName = owner?.name?.trim() || creatorName;
+
     const deliverBy =
       parseOptionalDate(booking.deliverBy) ?? new Date(parseDeliveryDeadline(booking.when));
     const requestedForAt = parseOptionalDate(booking.when);

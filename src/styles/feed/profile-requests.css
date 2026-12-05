@@ -2857,6 +2857,14 @@ select.requests-pz__input {
   margin-top: 0.25rem;
 }
 
+.requests-summary__own-note {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
 .requests-summary__cta-error {
   margin: 0;
   font-size: 0.8rem;

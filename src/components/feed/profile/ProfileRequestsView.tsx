@@ -589,6 +589,7 @@ export default function ProfileRequestsView({
   const [pickerStep, setPickerStep] = useState<1 | 2 | 3 | 4>(
     resolvedInitialCategoryId ? 2 : 1,
   );
+  const isOwnProfile = Boolean(profile.is_own);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [deliveryMethods, setDeliveryMethods] = useState<DeliverySelection>({
     dm: true,
@@ -710,6 +711,11 @@ export default function ProfileRequestsView({
       cancelled = true;
     };
   }, [pickerStep, profile.slug]);
+
+  useEffect(() => {
+    if (!isOwnProfile || pickerStep < 3) return;
+    setPickerStep(2);
+  }, [isOwnProfile, pickerStep]);
 
   useEffect(() => {
     if (pickerStep !== 3) return;
@@ -1754,13 +1760,13 @@ export default function ProfileRequestsView({
                             step: 3 as const,
                             label: "Personalize",
                             shortLabel: "Details",
-                            enabled: hasChosenCategory && Boolean(selected),
+                            enabled: hasChosenCategory && Boolean(selected) && !isOwnProfile,
                           },
                           {
                             step: 4 as const,
                             label: "Review & Pay",
                             shortLabel: "Pay",
-                            enabled: hasChosenCategory && Boolean(selected) && personalizedReady,
+                            enabled: hasChosenCategory && Boolean(selected) && personalizedReady && !isOwnProfile,
                           },
                         ] as const
                       ).map((item, index) => (
@@ -1994,23 +2000,29 @@ export default function ProfileRequestsView({
                             </div>
 
                             <div className="requests-summary__cta-row">
-                              <div className="requests-summary__cta-shell">
-                                <button
-                                  type="button"
-                                  className="btn btn--primary requests-summary__cta"
-                                  disabled={!selected}
-                                  onClick={() => setPickerStep(3)}
-                                >
-                                  Personalize
-                                </button>
-                                <span className="requests-summary__cta-tip">
-                                  <SummaryInfoTip
-                                    tipId="requests-personalize-info-tip"
-                                    title="What happens next?"
-                                    copy="Personalize lets you choose delivery, content type, schedule, and who the shoutout is for — then you’ll review and pay."
-                                  />
-                                </span>
-                              </div>
+                            {isOwnProfile ? (
+                              <p className="requests-summary__own-note">
+                                You can’t make a special request to yourself.
+                              </p>
+                            ) : (
+                            <div className="requests-summary__cta-shell">
+                              <button
+                                type="button"
+                                className="btn btn--primary requests-summary__cta"
+                                disabled={!selected}
+                                onClick={() => setPickerStep(3)}
+                              >
+                                Personalize
+                              </button>
+                              <span className="requests-summary__cta-tip">
+                                <SummaryInfoTip
+                                  tipId="requests-personalize-info-tip"
+                                  title="What happens next?"
+                                  copy="Personalize lets you choose delivery, content type, schedule, and who the shoutout is for — then you’ll review and pay."
+                                />
+                              </span>
+                            </div>
+                            )}
                             </div>
                           </section>
                         </aside>

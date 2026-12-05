@@ -50,6 +50,10 @@ export default async function RequestsCheckoutPage({
     );
   }
 
+  if (profile.is_own) {
+    redirect(`/feed/profile/${slug}/requests/choose`);
+  }
+
   const date = readParam(query.date, "");
   if (date && isDateKey(date) && (await isSlugDateUnavailable(slug, date))) {
     redirect(`/feed/profile/${slug}/requests/choose`);
