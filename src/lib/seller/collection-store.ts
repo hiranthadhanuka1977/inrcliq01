@@ -35,7 +35,8 @@ function toProductCreateData(product: CollectionProduct, sortOrder: number) {
     ctaLabel: product.ctaLabel ?? null,
     detailJson: product.detail ? toJsonValue(product.detail) : Prisma.JsonNull,
     active: product.active !== false,
-    published: product.published === true,
+    published: product.published === true && product.archived !== true,
+    archived: product.archived === true,
     sortOrder,
   };
 }
@@ -71,6 +72,7 @@ function mapDbProduct(product: {
   detailJson: unknown;
   active: boolean;
   published: boolean;
+  archived?: boolean;
 }): CollectionProduct {
   return {
     id: product.productKey,
@@ -88,6 +90,7 @@ function mapDbProduct(product: {
     detail: (product.detailJson as CollectionProductDetail | null) ?? undefined,
     active: product.active,
     published: product.published,
+    archived: product.archived === true,
   };
 }
 

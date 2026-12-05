@@ -31,6 +31,7 @@ function mapDbProduct(product: {
   detailJson: unknown;
   active?: boolean;
   published?: boolean;
+  archived?: boolean;
 }): CollectionProduct {
   return {
     id: product.productKey,
@@ -48,6 +49,7 @@ function mapDbProduct(product: {
     detail: (product.detailJson as CollectionProductDetail | null) ?? undefined,
     active: product.active !== false,
     published: product.published === true,
+    archived: product.archived === true,
   };
 }
 
@@ -93,6 +95,7 @@ function mapCollectionRow(collection: {
     detailJson: unknown;
     active: boolean;
     published: boolean;
+    archived?: boolean;
   }>;
 }): CreatorCollection {
   return {

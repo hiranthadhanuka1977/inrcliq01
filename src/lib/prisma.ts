@@ -8,7 +8,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 /** Bump whenever Prisma models change so the Next.js global singleton is discarded. */
-const PRISMA_SCHEMA_VERSION = "20261202143000_email_change_reauth_code";
+const PRISMA_SCHEMA_VERSION = "20261205140000_collection_product_archived";
 
 function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL;

@@ -81,6 +81,8 @@ export interface CollectionProduct {
   active?: boolean;
   /** Seller-only: unpublished drafts stay hidden from fans. */
   published?: boolean;
+  /** Seller-only: archived products stay hidden until restored as live or draft. */
+  archived?: boolean;
 }
 
 export interface CreatorCollection {

@@ -75,26 +75,6 @@
   z-index: 6;
 }
 
-.password-otp-notice--corner {
-  position: fixed;
-  top: var(--space-4);
-  right: var(--layout-content-padding-sm);
-  z-index: var(--z-toast);
-}
-
-.password-otp-notice--corner .verify-email__inbox-btn {
-  position: relative;
-  top: auto;
-  right: auto;
-}
-
-@media (min-width: 768px) {
-  .password-otp-notice--corner {
-    top: var(--space-6);
-    right: clamp(var(--space-6), 4vw, var(--space-10));
-  }
-}
-
 .password-otp-notice__panel {
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -165,6 +145,18 @@
 
 .password-otp-notice__panel .btn {
   width: 100%;
+}
+
+.password-otp-notice__item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.password-otp-notice__item + .password-otp-notice__item {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-default);
 }
 
 .password-otp-notice__panel .verify-email-inbox__link {

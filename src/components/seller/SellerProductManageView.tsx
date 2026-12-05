@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SellerProductForm } from "@/components/seller/SellerProductForm";
 import { useSellerToolPaths } from "@/components/seller/SellerToolPaths";
 import {
   getProductReadiness,
+  isProductArchived,
   productHasCoreFields,
   type SellerCollectionConfig,
 } from "@/lib/seller/collection-helpers";
@@ -32,6 +33,8 @@ export function SellerProductManageView({
   const [error, setError] = useState("");
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const product = useMemo(
     () => products.find((item) => item.id === productKey) ?? null,
@@ -41,6 +44,28 @@ export function SellerProductManageView({
   const readiness = product ? getProductReadiness(product) : null;
   const displayName = product?.name.trim() || "Untitled product";
   const deleteNameMatches = deleteConfirmName.trim() === displayName;
+  const archived = product ? isProductArchived(product) : false;
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handlePointerDown(event: MouseEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   async function saveProducts(
     nextProducts: CollectionProduct[],
@@ -87,7 +112,7 @@ export function SellerProductManageView({
     event.preventDefault();
     if (!product) return;
 
-    if (product.published && !productHasCoreFields(product)) {
+    if (!product.archived && product.published && !productHasCoreFields(product)) {
       setError("Published products need a name, price, description, and image.");
       return;
     }
@@ -109,6 +134,33 @@ export function SellerProductManageView({
     );
   }
 
+  async function setArchived(nextArchived: boolean, mode?: "live" | "draft") {
+    if (!product) return;
+    if (!nextArchived && mode === "live" && !productHasCoreFields(product)) {
+      setMenuOpen(false);
+      setError("A live product needs a name, price, description, and image.");
+      return;
+    }
+    const next = products.map((item) =>
+      item.id === productKey
+        ? {
+            ...item,
+            archived: nextArchived,
+            active: true,
+            published: !nextArchived && mode === "live",
+          }
+        : item,
+    );
+    setMenuOpen(false);
+    await saveProducts(next, {
+      successMessage: nextArchived
+        ? "Product archived. It is hidden from your store."
+        : mode === "live"
+          ? "Product is live again."
+          : "Product is a draft again.",
+    });
+  }
+
   if (!product) {
     return (
       <section className="seller-panel">
@@ -125,7 +177,7 @@ export function SellerProductManageView({
 
   return (
     <section className="seller-panel" aria-labelledby="seller-product-manage-title">
-      <div className="seller-panel__head">
+      <div className="seller-panel__head seller-panel__head--split">
         <div>
           <p className="seller-panel__eyebrow">
             <Link href={paths.collectionProducts}>← Back to products</Link>
@@ -137,11 +189,79 @@ export function SellerProductManageView({
             Edit listing details, gallery, and publish state for this product.
           </p>
         </div>
-        {readiness ? (
-          <span className={`seller-status seller-status--${readiness.status}`}>
-            {readiness.label}
-          </span>
-        ) : null}
+        <div className="seller-panel__tools">
+          {readiness ? (
+            <span className={`seller-status seller-status--${readiness.status}`}>
+              {readiness.label}
+            </span>
+          ) : null}
+          <div className="seller-context-menu" ref={menuRef}>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm btn--icon seller-context-menu__trigger"
+              aria-label="Product options"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              disabled={saving}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" width="18" height="18">
+                <circle cx="12" cy="5" r="1.75" />
+                <circle cx="12" cy="12" r="1.75" />
+                <circle cx="12" cy="19" r="1.75" />
+              </svg>
+            </button>
+            {menuOpen ? (
+              <div className="seller-context-menu__dropdown" role="menu" aria-label="Product options">
+                {archived ? (
+                  <>
+                    <button
+                      type="button"
+                      className="seller-context-menu__item"
+                      role="menuitem"
+                      disabled={saving}
+                      onClick={() => void setArchived(false, "live")}
+                    >
+                      Make live
+                    </button>
+                    <button
+                      type="button"
+                      className="seller-context-menu__item"
+                      role="menuitem"
+                      disabled={saving}
+                      onClick={() => void setArchived(false, "draft")}
+                    >
+                      Move to draft
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="seller-context-menu__item"
+                    role="menuitem"
+                    disabled={saving}
+                    onClick={() => void setArchived(true)}
+                  >
+                    Archive
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="seller-context-menu__item seller-context-menu__item--danger"
+                  role="menuitem"
+                  disabled={saving}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setDeleteConfirmName("");
+                    setDeleteOpen(true);
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </div>
 
       {error ? (
@@ -166,17 +286,6 @@ export function SellerProductManageView({
           <button type="submit" className="btn btn--primary" disabled={saving}>
             {saving ? "Saving…" : "Save product"}
           </button>
-          <button
-            type="button"
-            className="btn btn--danger"
-            disabled={saving}
-            onClick={() => {
-              setDeleteConfirmName("");
-              setDeleteOpen(true);
-            }}
-          >
-            Delete product
-          </button>
         </div>
       </form>
 
@@ -185,7 +294,7 @@ export function SellerProductManageView({
           <div className="modal text-center">
             <h2>Delete product?</h2>
             <p className="subtitle mt-4">
-              This removes “{displayName}” from your collection. Type the product name to confirm.
+              This permanently removes “{displayName}” from your collection. Type the product name to confirm.
             </p>
             <label className="field mt-6 text-left">
               <span className="field-label">Product name</span>
@@ -196,22 +305,24 @@ export function SellerProductManageView({
                 placeholder={displayName}
               />
             </label>
-            <button
-              type="button"
-              className="btn btn--danger mt-8"
-              disabled={saving || !deleteNameMatches}
-              onClick={() => void handleDelete()}
-            >
-              {saving ? "Deleting…" : "Delete permanently"}
-            </button>
-            <button
-              type="button"
-              className="btn btn--outline-info mt-3"
-              disabled={saving}
-              onClick={() => setDeleteOpen(false)}
-            >
-              Cancel
-            </button>
+            <div className="seller-delete-modal__actions">
+              <button
+                type="button"
+                className="btn btn--danger"
+                disabled={saving || !deleteNameMatches}
+                onClick={() => void handleDelete()}
+              >
+                {saving ? "Deleting…" : "Delete permanently"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline-info"
+                disabled={saving}
+                onClick={() => setDeleteOpen(false)}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

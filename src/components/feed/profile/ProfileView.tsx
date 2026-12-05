@@ -53,12 +53,11 @@ function ProfileViewContent({ profile }: { profile: ProfileData }) {
               />
             ) : null}
 
-            {profile.collection.length > 0 ? (
+            {profile.collection.length > 0 && profile.collection_enabled !== false ? (
               <ProfileCollection
                 slug={profile.slug}
                 creatorName={profile.name}
                 items={profile.collection}
-                enabled={profile.collection_enabled !== false}
               />
             ) : null}
 

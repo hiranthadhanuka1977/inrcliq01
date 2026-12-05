@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { EmailChangeVerifyNoticeButton } from "@/components/feed/account/EmailChangeVerifyNoticeButton";
-import { PasswordOtpNoticeButton } from "@/components/feed/account/PasswordOtpNoticeButton";
+import { NotificationsButton } from "@/components/feed/account/NotificationsButton";
 import ThemeSwitcher from "@/components/feed/ThemeSwitcher";
 import CreatePostModal from "@/components/feed/account/CreatePostModal";
 import { useFeedSession } from "@/context/feed/FeedSessionContext";
@@ -196,8 +195,7 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
           </div>
           <div className="left-nav__header-actions">
             <ThemeSwitcher />
-            <EmailChangeVerifyNoticeButton />
-            <PasswordOtpNoticeButton />
+            <NotificationsButton />
           </div>
         </div>
         <nav>

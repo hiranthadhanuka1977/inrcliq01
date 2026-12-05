@@ -8,7 +8,6 @@ import ComposerImageEditor from "@/components/feed/account/ComposerImageEditor";
 import FollowButton from "@/components/feed/FollowButton";
 import ShareIcon from "@/components/feed/ShareIcon";
 import CollectionCartDrawer from "@/components/feed/profile/CollectionCartDrawer";
-import { CollectionUnavailableModal } from "@/components/feed/profile/CollectionUnavailable";
 import { SpecialRequestsUnavailableModal } from "@/components/feed/profile/SpecialRequestsUnavailable";
 import {
   cartItemCount,
@@ -528,7 +527,6 @@ export default function ProfileHeader({ profile, following, onFollowingChange }:
   const [subscriptionError, setSubscriptionError] = useState<string | null>(null);
   const [cartItems, setCartItems] = useState<CollectionCartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [collectionUnavailableOpen, setCollectionUnavailableOpen] = useState(false);
   const handle = profile.handle.startsWith("@") ? profile.handle : `@${profile.handle}`;
   const hasCover = Boolean(profile.cover_url);
   const isOwnProfile = Boolean(profile.is_own);
@@ -879,33 +877,18 @@ export default function ProfileHeader({ profile, following, onFollowingChange }:
                   name={profile.name}
                 />
               ) : null}
-              {showSocialActions && hasCollection ? (
-                collectionEnabled ? (
-                  <Link
-                    href={`/feed/profile/${profile.slug}/collection`}
-                    className="btn btn--secondary btn--sm btn--icon profile-header__collection"
-                    aria-label="View collection"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                      <line x1="3" y1="6" x2="21" y2="6" />
-                      <path d="M16 10a4 4 0 0 1-8 0" />
-                    </svg>
-                  </Link>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn--secondary btn--sm btn--icon profile-header__collection"
-                    aria-label="Collection temporarily unavailable"
-                    onClick={() => setCollectionUnavailableOpen(true)}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
-                      <line x1="3" y1="6" x2="21" y2="6" />
-                      <path d="M16 10a4 4 0 0 1-8 0" />
-                    </svg>
-                  </button>
-                )
+              {showSocialActions && hasCollection && collectionEnabled ? (
+                <Link
+                  href={`/feed/profile/${profile.slug}/collection`}
+                  className="btn btn--secondary btn--sm btn--icon profile-header__collection"
+                  aria-label="View collection"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <path d="M16 10a4 4 0 0 1-8 0" />
+                  </svg>
+                </Link>
               ) : null}
               <div className="profile-header__trailing">
                 {isOwnProfile ? (
@@ -959,13 +942,6 @@ export default function ProfileHeader({ profile, following, onFollowingChange }:
           ) : null}
         </div>
       </header>
-
-      <CollectionUnavailableModal
-        open={collectionUnavailableOpen}
-        onClose={() => setCollectionUnavailableOpen(false)}
-        creatorName={profile.name}
-        profileSlug={profile.slug}
-      />
 
       {hasCollection && collectionEnabled ? (
         <CollectionCartDrawer

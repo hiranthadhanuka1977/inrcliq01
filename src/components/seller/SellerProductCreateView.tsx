@@ -85,7 +85,7 @@ export function SellerProductCreateView({ initialConfig }: SellerProductCreateVi
             Add product
           </h1>
           <p className="seller-panel__subtitle">
-            Create a physical or digital product for your collection storefront.
+            Start with the name, price, and photo. Offers, extra photos, and shipping can wait until you need them.
           </p>
         </div>
       </div>
@@ -102,6 +102,7 @@ export function SellerProductCreateView({ initialConfig }: SellerProductCreateVi
           onChange={setProduct}
           onError={setError}
           disabled={saving}
+          mode="create"
         />
         <div className="seller-form-actions">
           <button type="submit" className="btn btn--primary" disabled={saving}>

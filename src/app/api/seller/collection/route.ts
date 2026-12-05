@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/session";
 import {
-  productHasCoreFields,
+  isProductLive,
   type SellerCollectionConfig,
 } from "@/lib/seller/collection-helpers";
 import { requireSellerCollectionIdentity } from "@/lib/seller/identity";
@@ -36,16 +36,9 @@ function isValidConfig(value: unknown): value is SellerCollectionConfig {
 
 function validateEnabledCollection(config: SellerCollectionConfig): string | null {
   if (!config.enabled) return null;
-  const liveCandidates = config.products.filter(
-    (product) => product.active !== false && product.published === true,
-  );
+  const liveCandidates = config.products.filter((product) => isProductLive(product));
   if (liveCandidates.length === 0) {
     return "Publish at least one product before showing Collection on your profile.";
-  }
-  for (const product of liveCandidates) {
-    if (!productHasCoreFields(product)) {
-      return `Product “${product.name || product.id}” needs a name, price, description, and image before it can go live.`;
-    }
   }
   return null;
 }

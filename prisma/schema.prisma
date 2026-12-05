@@ -623,6 +623,7 @@ model CollectionProduct {
   detailJson     Json?
   active         Boolean  @default(true)
   published      Boolean  @default(false)
+  archived       Boolean  @default(false)
   sortOrder      Int      @default(0)
   collectionId   String
   createdAt      DateTime @default(now())

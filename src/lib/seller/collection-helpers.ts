@@ -65,7 +65,7 @@ export type SellerCollectionConfig = {
   updatedAt?: string;
 };
 
-export type ProductReadinessStatus = "ready" | "needs_setup" | "draft" | "inactive";
+export type ProductReadinessStatus = "ready" | "needs_setup" | "draft" | "inactive" | "archived";
 
 export type ProductReadiness = {
   status: ProductReadinessStatus;
@@ -144,6 +144,10 @@ export function productHasCoreFields(product: CollectionProduct): boolean {
   );
 }
 
+export function isProductArchived(product: CollectionProduct): boolean {
+  return product.archived === true;
+}
+
 export function isProductActive(product: CollectionProduct): boolean {
   return product.active !== false;
 }
@@ -152,12 +156,20 @@ export function isProductPublished(product: CollectionProduct): boolean {
   return product.published === true;
 }
 
-/** Public storefront visibility: active + published + core fields. */
+/** Public storefront visibility: active, published, not archived, and complete. */
 export function isProductLive(product: CollectionProduct): boolean {
-  return isProductActive(product) && isProductPublished(product) && productHasCoreFields(product);
+  return (
+    !isProductArchived(product) &&
+    isProductActive(product) &&
+    isProductPublished(product) &&
+    productHasCoreFields(product)
+  );
 }
 
 export function getProductReadiness(product: CollectionProduct): ProductReadiness {
+  if (isProductArchived(product)) {
+    return { status: "archived", label: "Archived" };
+  }
   if (!isProductActive(product)) {
     return { status: "inactive", label: "Inactive" };
   }
@@ -229,7 +241,8 @@ export function normalizeSellerProduct(product: CollectionProduct): CollectionPr
           }
         : undefined,
     active: product.active !== false,
-    published: product.published === true,
+    published: product.published === true && product.archived !== true,
+    archived: product.archived === true,
     detail,
   };
 }

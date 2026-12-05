@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { PasswordOtpNoticeButton } from "@/components/feed/account/PasswordOtpNoticeButton";
 import { getSignupPasswordFieldError, isPasswordRequirementMet } from "@/lib/form-validation";
 import {
   clearPasswordOtpNotice,
@@ -148,7 +147,6 @@ export default function AccountSettingsView({
   return (
     <main className="main-content account-profile" id="main">
       <div className="account-profile__card account-settings">
-        {step !== "send" ? <PasswordOtpNoticeButton hiddenUntilNotice placement="corner" /> : null}
         <div className="account-settings__head">
           <div>
             <p className="account-profile__eyebrow">Account</p>

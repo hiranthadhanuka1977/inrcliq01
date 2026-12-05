@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { LOGIN_CODE_COOLDOWN_SECONDS } from "@/lib/auth/login-code.constants";
-import { EmailChangeVerifyNoticeButton } from "@/components/feed/account/EmailChangeVerifyNoticeButton";
-import { PasswordOtpNoticeButton } from "@/components/feed/account/PasswordOtpNoticeButton";
 import { getEmailValidationError } from "@/lib/form-validation";
 import {
   clearEmailChangeVerifyNotice,
@@ -209,11 +207,6 @@ export default function ChangeEmailView({
   return (
     <main className="main-content account-profile" id="main">
       <div className="account-profile__card">
-        {step === "sent" ? (
-          <EmailChangeVerifyNoticeButton hiddenUntilNotice placement="corner" />
-        ) : step !== "reauth" || reauthMethod === "code" ? (
-          <PasswordOtpNoticeButton hiddenUntilNotice placement="corner" />
-        ) : null}
         <p className="account-profile__eyebrow">Account</p>
         <h1 className="account-profile__name">Change your email</h1>
         <p className="account-profile__handle">

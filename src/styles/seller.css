@@ -168,6 +168,20 @@ html:not([data-feed-theme="light"]) .seller-header__brand .logo__img {
   margin-bottom: var(--space-6);
 }
 
+.seller-panel__head--split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.seller-panel__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-shrink: 0;
+}
+
 .seller-panel__title {
   margin: 0;
   font-size: var(--font-size-2xl);
@@ -1559,6 +1573,115 @@ a.seller-calendar__detail-item:focus-visible {
   gap: var(--space-4);
 }
 
+.seller-form-grid--setup {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+}
+
+.seller-product-basics,
+.seller-product-fold {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-page);
+}
+
+.seller-product-basics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.seller-product-basics__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.seller-product-basics__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.seller-product-basics__hint,
+.seller-product-fold__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+}
+
+.seller-product-fold__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  cursor: pointer;
+  list-style: none;
+}
+
+.seller-product-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+.seller-product-fold__summary:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.seller-product-fold__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.seller-product-fold__title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.seller-product-fold__icon {
+  display: inline-flex;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  color: #f5c542;
+}
+
+.seller-product-fold__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.seller-product-fold__chevron {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.seller-product-fold[open] .seller-product-fold__chevron {
+  transform: rotate(180deg);
+}
+
+.seller-product-fold__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0 var(--space-5) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-default);
+}
+
+.seller-product-fold__body .seller-offerings__toolbar .btn {
+  width: auto;
+}
+
 .seller-textarea {
   min-height: 5.5rem;
   padding: var(--space-3) var(--space-4);
@@ -1571,6 +1694,11 @@ a.seller-calendar__detail-item:focus-visible {
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
+}
+
+.seller-requests-form + .seller-form-actions {
+  margin-top: var(--space-6);
+  gap: var(--space-4);
 }
 
 .seller-toggle {
@@ -1609,6 +1737,10 @@ a.seller-calendar__detail-item:focus-visible {
 
 .seller-toggle strong {
   display: block;
+}
+
+.seller-toggle strong.seller-toggle__label-row {
+  display: inline-flex;
 }
 
 .seller-toggle__hint {
@@ -1655,6 +1787,45 @@ a.seller-calendar__detail-item:focus-visible {
   gap: var(--space-4);
 }
 
+.seller-offerings__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-shrink: 0;
+}
+
+.seller-offerings__actions .btn {
+  width: auto;
+}
+
+.seller-active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.seller-product-search {
+  position: relative;
+  display: block;
+}
+
+.seller-product-search__icon {
+  position: absolute;
+  left: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+
+.seller-product-search .input {
+  padding-left: 2.75rem;
+}
+
 .seller-offerings__title {
   margin: 0 0 var(--space-1);
   font-size: var(--font-size-lg);
@@ -1678,7 +1849,7 @@ a.seller-calendar__detail-item:focus-visible {
 .seller-category {
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  overflow: visible;
   background: var(--color-bg-page);
 }
 
@@ -1812,6 +1983,14 @@ a.seller-calendar__detail-item:focus-visible {
   margin-top: var(--space-5);
 }
 
+.seller-delete-modal__actions {
+  margin-top: var(--space-8);
+}
+
+.seller-delete-modal__actions .btn + .btn {
+  margin-top: var(--space-5);
+}
+
 .seller-publish-modal {
   max-width: 28rem;
 }
@@ -1930,6 +2109,16 @@ a.seller-calendar__detail-item:focus-visible {
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: flex-end;
+  align-items: center;
+}
+
+.seller-category__summary-actions .btn {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.seller-category__summary-actions .seller-context-menu__dropdown {
+  z-index: 30;
 }
 
 .seller-category__stats {
@@ -2194,6 +2383,7 @@ a.seller-calendar__detail-item:focus-visible {
 .seller-status--draft,
 .seller-status--empty,
 .seller-status--inactive,
+.seller-status--archived,
 .seller-status--approval {
   color: var(--color-text-secondary);
   background: var(--color-bg-muted);
@@ -2546,6 +2736,23 @@ a.seller-calendar__detail-item:focus-visible {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+.seller-image-field__title,
+.seller-field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.seller-field-label > label {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.seller-gallery-setup__title.seller-field-label {
+  display: inline-flex;
 }
 
 .seller-image-field__required {
@@ -3047,6 +3254,10 @@ a.seller-calendar__detail-item:focus-visible {
     align-items: stretch;
   }
 
+  .seller-offerings__actions {
+    justify-content: space-between;
+  }
+
   .seller-category__summary {
     grid-template-columns: 3.5rem minmax(0, 1fr);
   }
@@ -3058,11 +3269,7 @@ a.seller-calendar__detail-item:focus-visible {
 
   .seller-category__summary-actions {
     grid-column: 1 / -1;
-    justify-content: stretch;
-  }
-
-  .seller-category__summary-actions .btn {
-    flex: 1;
+    justify-content: flex-end;
   }
 
   .seller-category__stats {

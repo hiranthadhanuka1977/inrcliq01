@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import { HelpTip } from "@/components/seller/HelpTip";
 
 type SellerImageUploadFieldProps = {
   label: string;
   hint?: string;
+  tip?: string;
   value: string;
   required?: boolean;
   aspect?: "wide" | "square";
@@ -16,6 +18,7 @@ type SellerImageUploadFieldProps = {
 export function SellerImageUploadField({
   label,
   hint,
+  tip,
   value,
   required = false,
   aspect = "wide",
@@ -78,10 +81,13 @@ export function SellerImageUploadField({
   return (
     <div className="seller-image-field">
       <div className="seller-image-field__label-row">
-        <label className="field-label" htmlFor={inputId}>
-          {label}
-          {required ? <span className="seller-image-field__required">Required</span> : null}
-        </label>
+        <div className="seller-image-field__title">
+          <label className="field-label" htmlFor={inputId}>
+            {label}
+            {required ? <span className="seller-image-field__required">Required</span> : null}
+          </label>
+          {tip ? <HelpTip label={label} text={tip} /> : null}
+        </div>
         {hint ? <p className="field-hint seller-image-field__hint">{hint}</p> : null}
       </div>
 

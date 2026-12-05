@@ -44,12 +44,40 @@ export function SellerCollectionView({
   const [deactivateTarget, setDeactivateTarget] = useState<CollectionProduct | null>(null);
   const [activateTarget, setActivateTarget] = useState<CollectionProduct | null>(null);
   const [introDismissed, setIntroDismissed] = useState(false);
+  const [activeOnly, setActiveOnly] = useState(false);
+  const [productQuery, setProductQuery] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
 
   const readyCount = useMemo(
     () => products.filter((product) => getProductReadiness(product).status === "ready").length,
     [products],
   );
+  const inactiveCount = useMemo(
+    () => products.filter((product) => getProductReadiness(product).status === "inactive").length,
+    [products],
+  );
+  const visibleProducts = useMemo(() => {
+    const query = productQuery.trim().toLowerCase();
+    return products.filter((product) => {
+      if (activeOnly) {
+        const status = getProductReadiness(product).status;
+        if (status === "inactive" || status === "draft") return false;
+      }
+      if (!query) return true;
+      const haystack = [
+        product.name,
+        product.description,
+        product.price,
+        product.kind === "digital" ? "digital" : "physical",
+        product.offer?.badge,
+        getProductReadiness(product).label,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [activeOnly, productQuery, products]);
   const needsSetupIntro = products.length === 0 && !introDismissed;
 
   useEffect(() => {
@@ -247,6 +275,10 @@ export function SellerCollectionView({
           <span className="seller-requests-summary__label">Ready</span>
           <strong>{readyCount}</strong>
         </div>
+        <div className="seller-requests-summary__item">
+          <span className="seller-requests-summary__label">Inactive</span>
+          <strong>{inactiveCount}</strong>
+        </div>
       </div>
 
       <div className="seller-tabs" role="tablist" aria-label="Collection sections">
@@ -303,7 +335,7 @@ export function SellerCollectionView({
             </label>
           </div>
 
-          <div className="seller-form-grid">
+          <div className="seller-form-grid seller-form-grid--setup">
             <label className="field">
               <span className="field-label">Storefront title</span>
               <input
@@ -338,14 +370,64 @@ export function SellerCollectionView({
             <div>
               <h2 className="seller-offerings__title">Products</h2>
               <p className="seller-offerings__hint">
-                Open Manage to edit a product. Only products marked Ready appear publicly when
+                Use the product menu to edit. Only products marked Ready appear publicly when
                 Collection is live.
               </p>
             </div>
-            <Link href={paths.productNew} className="btn btn--secondary btn--sm">
-              Add product
-            </Link>
+            <div className="seller-offerings__actions">
+              <div className="seller-active-filter">
+                <span id="products-active-only-label">Active only</span>
+                <label className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={activeOnly}
+                    onChange={(event) => {
+                      setMenuProductId(null);
+                      setActiveOnly(event.target.checked);
+                    }}
+                    aria-labelledby="products-active-only-label"
+                  />
+                  <span className="toggle-switch__track" aria-hidden="true">
+                    <span className="toggle-switch__thumb" />
+                  </span>
+                </label>
+              </div>
+              <Link href={paths.productNew} className="btn btn--secondary btn--sm">
+                Add product
+              </Link>
+            </div>
           </div>
+
+          {products.length > 0 ? (
+            <label className="seller-product-search">
+              <span className="sr-only">Search products</span>
+              <svg
+                className="seller-product-search__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                width="18"
+                height="18"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                type="search"
+                className="input"
+                value={productQuery}
+                onChange={(event) => {
+                  setMenuProductId(null);
+                  setProductQuery(event.target.value);
+                }}
+                placeholder="Search products"
+              />
+            </label>
+          ) : null}
 
           {products.length === 0 ? (
             <div className="seller-empty">
@@ -355,9 +437,18 @@ export function SellerCollectionView({
                 Add your first product
               </Link>
             </div>
+          ) : visibleProducts.length === 0 ? (
+            <div className="seller-empty">
+              <strong>No matching products</strong>
+              <p>
+                {productQuery.trim()
+                  ? "Try a different name, price, or status."
+                  : "Turn off Active only to see drafts and deactivated products."}
+              </p>
+            </div>
           ) : (
             <div className="seller-category-list">
-              {products.map((product) => {
+              {visibleProducts.map((product) => {
                 const readiness = getProductReadiness(product);
                 return (
                   <article key={product.id} className="seller-category">
@@ -391,12 +482,6 @@ export function SellerCollectionView({
                       </div>
 
                       <div className="seller-category__summary-actions">
-                        <Link
-                          href={paths.product(product.id)}
-                          className="btn btn--secondary btn--sm"
-                        >
-                          Manage
-                        </Link>
                         <div
                           className="seller-context-menu"
                           ref={menuProductId === product.id ? menuRef : undefined}
@@ -493,22 +578,24 @@ export function SellerCollectionView({
               “{deactivateTarget.name || "Untitled product"}” will be hidden from your public
               storefront. You can activate it again later.
             </p>
-            <button
-              type="button"
-              className="btn btn--danger mt-8"
-              disabled={saving}
-              onClick={() => void setProductActive(deactivateTarget, false)}
-            >
-              {saving ? "Saving…" : "Deactivate"}
-            </button>
-            <button
-              type="button"
-              className="btn btn--outline-info mt-3"
-              disabled={saving}
-              onClick={() => setDeactivateTarget(null)}
-            >
-              Cancel
-            </button>
+            <div className="seller-delete-modal__actions">
+              <button
+                type="button"
+                className="btn btn--danger"
+                disabled={saving}
+                onClick={() => void setProductActive(deactivateTarget, false)}
+              >
+                {saving ? "Saving…" : "Deactivate"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline-info"
+                disabled={saving}
+                onClick={() => setDeactivateTarget(null)}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       ) : null}
@@ -521,22 +608,24 @@ export function SellerCollectionView({
               “{activateTarget.name || "Untitled product"}” will be available again when it is also
               marked Ready (published with required fields).
             </p>
-            <button
-              type="button"
-              className="btn btn--primary mt-8"
-              disabled={saving}
-              onClick={() => void setProductActive(activateTarget, true)}
-            >
-              {saving ? "Saving…" : "Activate"}
-            </button>
-            <button
-              type="button"
-              className="btn btn--outline-info mt-3"
-              disabled={saving}
-              onClick={() => setActivateTarget(null)}
-            >
-              Cancel
-            </button>
+            <div className="seller-delete-modal__actions">
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={saving}
+                onClick={() => void setProductActive(activateTarget, true)}
+              >
+                {saving ? "Saving…" : "Activate"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline-info"
+                disabled={saving}
+                onClick={() => setActivateTarget(null)}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

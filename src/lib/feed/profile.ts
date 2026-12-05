@@ -354,8 +354,7 @@ export async function getProfileData(slug: string): Promise<ProfileData | null> 
         }),
       ]);
 
-      // Keep a preview strip even when the storefront toggle is off (modal on click).
-      if (rawCollection) {
+      if (rawCollection && rawCollection.enabled !== false) {
         const previewProducts = getCollectionPreviewProducts(rawCollection);
         if (previewProducts.length) {
           collection = mapCollectionPreview(previewProducts);
