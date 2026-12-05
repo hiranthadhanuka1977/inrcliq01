@@ -13,6 +13,144 @@ import {
 } from "@/lib/seller/collection-helpers";
 import type { CollectionProduct } from "@/types/feed/collection";
 
+type ManageTab = "view" | "update";
+
+function SellerProductView({ product }: { product: CollectionProduct }) {
+  const detail = product.detail;
+  const gallery = detail?.gallery?.length
+    ? detail.gallery
+    : product.image
+      ? [{ src: product.image, alt: product.image_alt || product.name }]
+      : [];
+  const [activeSrc, setActiveSrc] = useState(gallery[0]?.src ?? "");
+
+  useEffect(() => {
+    setActiveSrc(gallery[0]?.src ?? "");
+  }, [product.id, product.image, gallery[0]?.src]);
+
+  const activeImage = gallery.find((image) => image.src === activeSrc) ?? gallery[0];
+  const headline = detail?.headline?.trim() || product.description.trim() || "No description yet.";
+  const paragraphs = (detail?.longDescription ?? "")
+    .split(/\n\n+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const readiness = getProductReadiness(product);
+
+  return (
+    <div className="seller-product-view">
+      <div>
+        <div className="seller-product-view__stage">
+          {activeImage ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={activeImage.src} alt={activeImage.alt || product.name} />
+          ) : (
+            <span className="seller-product-view__empty">No image</span>
+          )}
+        </div>
+        {gallery.length > 1 ? (
+          <div className="seller-product-view__thumbs" role="list">
+            {gallery.map((image) => (
+              <button
+                key={image.src}
+                type="button"
+                role="listitem"
+                className={`seller-product-view__thumb${image.src === activeImage?.src ? " is-active" : ""}`}
+                aria-label={image.alt || "Product image"}
+                aria-pressed={image.src === activeImage?.src}
+                onClick={() => setActiveSrc(image.src)}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image.src} alt="" />
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="seller-product-view__copy">
+        {readiness.status !== "ready" ? (
+          <p className="seller-product-view__notice">
+            Fans cannot see this product until it is Ready and Collection is live.
+          </p>
+        ) : null}
+        <div className="seller-product-view__price-row">
+          <strong className="seller-product-view__price">{product.price.trim() || "No price"}</strong>
+          {product.compareAtPrice?.trim() ? (
+            <span className="seller-product-view__compare">{product.compareAtPrice}</span>
+          ) : null}
+          {product.offer?.discountLabel ? (
+            <span className="seller-product-view__discount">{product.offer.discountLabel}</span>
+          ) : null}
+        </div>
+        {product.offer?.badge ? (
+          <p className="seller-product-view__badge">{product.offer.badge}</p>
+        ) : null}
+        <p className="seller-product-view__headline">{headline}</p>
+        <p className="seller-product-view__meta">
+          {product.kind === "digital" ? "Digital" : "Physical"}
+          {product.soldLabel.trim() ? ` · ${product.soldLabel.trim()}` : ""}
+          {product.ctaLabel?.trim() ? ` · ${product.ctaLabel.trim()}` : ""}
+        </p>
+
+        {detail?.colors?.length ? (
+          <div className="seller-product-view__section">
+            <h2>Colors</h2>
+            <div className="seller-product-view__colors">
+              {detail.colors.map((color) => (
+                <span key={color.id} className="seller-product-view__color">
+                  <span style={{ background: color.swatch }} aria-hidden="true" />
+                  {color.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {detail?.sizes?.length ? (
+          <div className="seller-product-view__section">
+            <h2>Sizes</h2>
+            <div className="seller-product-view__chips">
+              {detail.sizes.map((size) => (
+                <span key={size.id} className="seller-product-view__chip">
+                  {size.label}
+                  {size.hint ? <small>{size.hint}</small> : null}
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {product.kind === "physical" ? (
+          <div className="seller-product-view__section">
+            <h2>Delivery</h2>
+            <p>{detail?.delivery.location?.trim() || "Delivery location not set"}</p>
+            <p>
+              Standard fee {detail?.delivery.standardFee?.trim() || "not set"}
+              {detail?.delivery.cod ? " · Cash on delivery" : ""}
+            </p>
+            {detail?.delivery.returns?.trim() ? <p>{detail.delivery.returns}</p> : null}
+            {detail?.delivery.warranty?.trim() ? <p>{detail.delivery.warranty}</p> : null}
+          </div>
+        ) : (
+          <div className="seller-product-view__section">
+            <h2>Delivery</h2>
+            <p>Fans receive this download by email after checkout.</p>
+          </div>
+        )}
+
+        {paragraphs.length > 0 ? (
+          <div className="seller-product-view__section">
+            <h2>Description</h2>
+            {paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 type SellerProductManageViewProps = {
   productKey: string;
   initialConfig: SellerCollectionConfig;
@@ -34,6 +172,7 @@ export function SellerProductManageView({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tab, setTab] = useState<ManageTab>("view");
   const menuRef = useRef<HTMLDivElement>(null);
 
   const product = useMemo(
@@ -186,7 +325,9 @@ export function SellerProductManageView({
             {displayName}
           </h1>
           <p className="seller-panel__subtitle">
-            Edit listing details, gallery, and publish state for this product.
+            {tab === "view"
+              ? "See the listing fans get, then switch to Update to change it."
+              : "Edit listing details, gallery, and publish state for this product."}
           </p>
         </div>
         <div className="seller-panel__tools">
@@ -264,6 +405,26 @@ export function SellerProductManageView({
         </div>
       </div>
 
+      <div className="seller-tabs" role="tablist" aria-label="Product sections">
+        {(
+          [
+            { id: "view", label: "View" },
+            { id: "update", label: "Update" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`seller-tabs__tab${tab === item.id ? " is-active" : ""}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {error ? (
         <p className="seller-banner seller-banner--error" role="alert">
           {error}
@@ -275,6 +436,9 @@ export function SellerProductManageView({
         </p>
       ) : null}
 
+      {tab === "view" ? (
+        <SellerProductView product={product} />
+      ) : (
       <form onSubmit={handleSubmit}>
         <SellerProductForm
           product={product}
@@ -288,6 +452,7 @@ export function SellerProductManageView({
           </button>
         </div>
       </form>
+      )}
 
       {deleteOpen ? (
         <div className="modal-backdrop is-open" role="dialog" aria-modal="true">
