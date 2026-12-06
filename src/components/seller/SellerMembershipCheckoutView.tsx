@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  VERIFIED_MEMBERSHIP_PERIOD_LABEL,
-  VERIFIED_MEMBERSHIP_PRICE_LABEL,
-} from "@/lib/seller/constants";
+import { membershipQuote, type MembershipInterval } from "@/lib/seller/constants";
 
 const REDIRECT_COOLDOWN_SECONDS = 2;
 
@@ -45,12 +42,15 @@ function formatExpiry(value: string) {
 
 export function SellerMembershipCheckoutView({
   firstName,
+  interval = "month",
 }: {
   firstName?: string | null;
+  interval?: MembershipInterval;
 }) {
   const router = useRouter();
   const redirectStartedRef = useRef(false);
   const memberName = firstName?.trim() || "Creator";
+  const quote = membershipQuote(interval);
 
   const [cardSource, setCardSource] = useState<CardSource>("saved");
   const [cardNumber, setCardNumber] = useState("");
@@ -156,7 +156,7 @@ export function SellerMembershipCheckoutView({
             />
           </Link>
 
-          <Link href="/seller/membership/plan" className="stripe-checkout__back">
+          <Link href={`/seller/membership/plan?interval=${interval}`} className="stripe-checkout__back">
             <svg
               width="16"
               height="16"
@@ -176,7 +176,7 @@ export function SellerMembershipCheckoutView({
           <p className="stripe-checkout__merchant">Subscribe to Verified</p>
           <p className="stripe-checkout__amount" id="membership-checkout-amount">
             <span className="stripe-checkout__currency">$</span>
-            {VERIFIED_MEMBERSHIP_PRICE_LABEL.replace("$", "")}
+            {quote.dueTodayLabel.replace("$", "")}
           </p>
 
           <ul className="stripe-checkout__lines">
@@ -184,16 +184,19 @@ export function SellerMembershipCheckoutView({
               <div>
                 <strong>Verified membership</strong>
                 <span>
-                  Unlock Seller Tools for {memberName} · billed {VERIFIED_MEMBERSHIP_PERIOD_LABEL}ly
+                  Unlock Seller Tools for {memberName} · {quote.monthlyLabel}/month
+                  {quote.discountPercent > 0
+                    ? `, ${quote.discountPercent}% off, billed yearly`
+                    : ", billed monthly"}
                 </span>
               </div>
-              <em>{VERIFIED_MEMBERSHIP_PRICE_LABEL}</em>
+              <em>{quote.dueTodayLabel}</em>
             </li>
           </ul>
 
           <div className="stripe-checkout__summary-total">
             <span>Total due today</span>
-            <strong>{VERIFIED_MEMBERSHIP_PRICE_LABEL}</strong>
+            <strong>{quote.dueTodayLabel}</strong>
           </div>
         </div>
       </aside>
@@ -376,7 +379,7 @@ export function SellerMembershipCheckoutView({
             >
               {submitting
                 ? "Processing…"
-                : `Subscribe · ${VERIFIED_MEMBERSHIP_PRICE_LABEL}`}
+                : `Subscribe · ${quote.dueTodayLabel}`}
             </button>
           )}
 
