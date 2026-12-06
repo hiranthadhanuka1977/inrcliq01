@@ -38,6 +38,7 @@ export default async function FamilyCenterLayout({
       avatarColor={navProfile.avatarColor}
       verified={navProfile.verified}
       isGuardian={navProfile.isGuardian}
+      showFamilyCircleNav={navProfile.showFamilyCircleNav}
       profileHref={navProfile.profileHref}
     >
       <div className="family-portal-path-shell feed-path-shell">

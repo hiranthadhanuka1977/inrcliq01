@@ -12,6 +12,7 @@ export type SessionNavProfile = {
   avatarColor: string | null;
   verified: boolean;
   isGuardian: boolean;
+  showFamilyCircleNav: boolean;
   profileHref: string | null;
 };
 
@@ -41,6 +42,7 @@ export async function getSessionNavProfile(): Promise<SessionNavProfile> {
       avatarColor: null,
       verified: false,
       isGuardian: false,
+      showFamilyCircleNav: false,
       profileHref: null,
     };
   }
@@ -89,13 +91,16 @@ export async function getSessionNavProfile(): Promise<SessionNavProfile> {
     displayName,
   });
 
+  const canOpenFamilyCircle = await canAccessFamilyCircle(refreshedUser);
+
   return {
     userId: user.id,
     firstName,
     avatarUrl: profile?.avatarUrl?.trim() || creator?.avatarUrl?.trim() || null,
     avatarColor: profile?.avatarColor?.trim() || creator?.avatarColor?.trim() || null,
     verified: Boolean(profile?.verified || creator?.verified),
-    isGuardian: await canAccessFamilyCircle(refreshedUser),
+    isGuardian: canOpenFamilyCircle,
+    showFamilyCircleNav: canOpenFamilyCircle && refreshedUser.familyCircleNavHidden !== true,
     profileHref: resolveSessionProfileHref(
       profile?.slug ?? creator?.slug,
       refreshedUser.handle ?? profile?.handle ?? creator?.handle,

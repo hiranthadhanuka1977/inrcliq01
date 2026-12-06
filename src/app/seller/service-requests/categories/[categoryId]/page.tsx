@@ -7,10 +7,12 @@ export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ categoryId: string }>;
+  searchParams: Promise<{ tab?: string }>;
 };
 
-export default async function SellerCategoryManagePage({ params }: PageProps) {
+export default async function SellerCategoryManagePage({ params, searchParams }: PageProps) {
   const { categoryId } = await params;
+  const { tab } = await searchParams;
   const identity = await requireSellerSpecialRequestsIdentity();
   if (!identity) {
     redirect("/seller");
@@ -28,6 +30,7 @@ export default async function SellerCategoryManagePage({ params }: PageProps) {
     <SellerCategoryManageView
       categoryId={categoryId}
       initialConfig={config}
+      initialTab={tab === "offerings" ? "offerings" : "details"}
     />
   );
 }

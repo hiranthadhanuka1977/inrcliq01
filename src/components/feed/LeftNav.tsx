@@ -73,7 +73,7 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
     avatarUrl,
     avatarColor,
     verified,
-    isGuardian,
+    showFamilyCircleNav,
     profileHref,
   } = useFeedSession();
   const sellerPromoStorageKey = userId
@@ -84,13 +84,13 @@ export default function LeftNav({ firstName }: { firstName?: string | null } = {
     const items = [...navItems];
     const sellerIndex = items.findIndex((item) => item.label === "Seller Tools");
     const insertAt = sellerIndex + 1;
-    if (isGuardian) {
+    if (showFamilyCircleNav) {
       items.splice(insertAt, 0, familyCenterNavItem, creatorStudioNavItem);
     } else {
       items.splice(insertAt, 0, creatorStudioNavItem);
     }
     return items;
-  }, [isGuardian]);
+  }, [showFamilyCircleNav]);
   const { theme, toggleTheme } = useFeedTheme();
   const displayName = (firstName?.trim() || sessionFirstName?.trim() || "You");
   const avatarInitial = displayName === "You" ? "Y" : displayName.charAt(0).toUpperCase();

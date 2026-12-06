@@ -9,13 +9,13 @@ export async function hasLinkedChildren(userId: string) {
   return link != null;
 }
 
-/** Guardian accounts, opted-in adults, and any account that already has a child linked. */
+/** Opted-in adults, and any account that already has a child linked. */
 export async function canAccessFamilyCircle(user: {
   id: string;
   accountType: AccountType;
   familyCircleEnabledAt?: Date | null;
 }) {
-  if (user.accountType === AccountType.GUARDIAN) return true;
+  if (user.accountType === AccountType.MINOR) return false;
   if (user.familyCircleEnabledAt != null) return true;
 
   if (user.familyCircleEnabledAt === undefined) {

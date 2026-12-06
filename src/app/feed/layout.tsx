@@ -23,6 +23,7 @@ export default async function FeedLayout({ children }: { children: React.ReactNo
       avatarColor={navProfile.avatarColor}
       verified={navProfile.verified}
       isGuardian={navProfile.isGuardian}
+      showFamilyCircleNav={navProfile.showFamilyCircleNav}
       profileHref={navProfile.profileHref}
     >
       <FeedFollowStateProvider>

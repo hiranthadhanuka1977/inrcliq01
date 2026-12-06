@@ -150,6 +150,8 @@ model User {
   guardianIdentityStatus String?
   /// Opt-in Family Circle for adults with no linked minors. Cleared when they turn the service off.
   familyCircleEnabledAt DateTime?
+  /// When true, Family Circle stays available from Settings but is omitted from the left navigation.
+  familyCircleNavHidden Boolean @default(false)
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 

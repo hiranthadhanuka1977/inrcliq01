@@ -48,9 +48,10 @@ const SETTING_GROUPS = [
 ] as const;
 
 function familyCircleDetail(state: FamilyCircleSettingsState) {
-  if (state.hasMinors) return "On · You have minors to monitor";
-  if (state.enabled) return "On · Turn this service on or off here";
-  return "Off · Learn what it does, then enable it";
+  if (!state.enabled) return "Enable Family Circle";
+  if (!state.navVisible) return "Hidden from the left navigation";
+  if (state.hasMinors) return "Your linked children";
+  return "Shown in the left navigation";
 }
 
 export default function AccountSettingsView({

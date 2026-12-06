@@ -33,6 +33,7 @@ export default async function SellerLayout({
       avatarColor={navProfile.avatarColor}
       verified={verified || navProfile.verified}
       isGuardian={navProfile.isGuardian}
+      showFamilyCircleNav={navProfile.showFamilyCircleNav}
       profileHref={navProfile.profileHref}
     >
       <div className="seller-path-shell feed-path-shell">

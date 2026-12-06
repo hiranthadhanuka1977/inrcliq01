@@ -95,16 +95,18 @@ function serviceRequestsStatsList(stats: ServiceRequestsSummaryStats): Dashboard
   ];
 }
 
-function ServiceRequestsViewsChart({
+function ViewsChart({
   points,
   monthLabel,
   monthViews,
   currency,
+  subject,
 }: {
   points: DailyViewPoint[];
   monthLabel: string;
   monthViews: number;
   currency: string;
+  subject: string;
 }) {
   const maxViews = Math.max(...points.map((point) => point.views), 1);
 
@@ -122,7 +124,7 @@ function ServiceRequestsViewsChart({
       <div
         className="seller-dash-chart__bars"
         role="img"
-        aria-label={`Bar chart of daily service request views in ${monthLabel}`}
+        aria-label={`Bar chart of daily ${subject} views in ${monthLabel}`}
       >
         {points.map((point) => {
           const hasBar = point.views > 0;
@@ -145,7 +147,9 @@ function ServiceRequestsViewsChart({
                     <span>
                       {point.views} view{point.views === 1 ? "" : "s"}
                     </span>
-                    <span>{formatCompactMoney(point.revenue, currency)} revenue</span>
+                    {point.revenue > 0 ? (
+                      <span>{formatCompactMoney(point.revenue, currency)} revenue</span>
+                    ) : null}
                   </span>
                 </>
               ) : null}
@@ -234,9 +238,19 @@ export function SellerDashboard({
                 ? serviceRequestsStatsList(serviceRequestsStats)
                 : null;
           const showViewsChart =
-            card.id === "service-requests" && serviceRequestsStats
-              ? serviceRequestsStats.dailyViews.length > 0
-              : false;
+            card.id === "collection"
+              ? collectionStats.dailyViews.length > 0
+              : Boolean(serviceRequestsStats && serviceRequestsStats.dailyViews.length > 0);
+          const chartPoints =
+            card.id === "collection" ? collectionStats.dailyViews : serviceRequestsStats?.dailyViews;
+          const chartMonthLabel =
+            card.id === "collection"
+              ? collectionStats.monthLabel
+              : serviceRequestsStats?.monthLabel;
+          const chartMonthViews =
+            card.id === "collection"
+              ? collectionStats.monthViews
+              : serviceRequestsStats?.monthViews;
 
           return (
             <Link
@@ -268,12 +282,13 @@ export function SellerDashboard({
                     ))}
                   </div>
 
-                  {showViewsChart && serviceRequestsStats ? (
-                    <ServiceRequestsViewsChart
-                      points={serviceRequestsStats.dailyViews}
-                      monthLabel={serviceRequestsStats.monthLabel}
-                      monthViews={serviceRequestsStats.monthViews}
-                      currency={serviceRequestsStats.currency}
+                  {showViewsChart && chartPoints && chartMonthLabel && chartMonthViews != null ? (
+                    <ViewsChart
+                      points={chartPoints}
+                      monthLabel={chartMonthLabel}
+                      monthViews={chartMonthViews}
+                      currency={serviceRequestsStats?.currency ?? "USD"}
+                      subject={card.id === "collection" ? "collection" : "service request"}
                     />
                   ) : null}
                 </div>

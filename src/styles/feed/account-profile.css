@@ -1135,6 +1135,38 @@ a.account-profile__person-main:focus-visible {
   line-height: 1.5;
 }
 
+.family-circle-intro__nav-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--color-border-default, var(--color-neutral-200));
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted, var(--color-neutral-50));
+}
+
+.family-circle-intro__nav-toggle strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+}
+
+.family-circle-intro__nav-toggle p {
+  margin: 0.25rem 0 0;
+  max-width: 36rem;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.toggle-switch.is-disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
 .account-profile__actions {
   display: flex;
   gap: var(--space-3);

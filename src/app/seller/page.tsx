@@ -39,7 +39,7 @@ export default async function SellerDashboardPage() {
     identity.hasSpecialRequests ? listSellerBookings(slug) : Promise.resolve([]),
   ]);
 
-  const collectionStats = getCollectionSummaryStats(collection);
+  const collectionStats = getCollectionSummaryStats(collection, slug);
   const serviceRequestsStats =
     serviceRequestsConfig != null
       ? getServiceRequestsSummaryStats(serviceRequestsConfig.content, bookings, slug)

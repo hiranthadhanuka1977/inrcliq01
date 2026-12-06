@@ -9,6 +9,8 @@ export type SellerToolPaths = {
   serviceRequestsOfferings: string;
   categoryNew: string;
   category: (id: string) => string;
+  offeringNew: (categoryId: string) => string;
+  offering: (categoryId: string, serviceId: string) => string;
 };
 
 export const defaultSellerToolPaths: SellerToolPaths = {
@@ -18,6 +20,10 @@ export const defaultSellerToolPaths: SellerToolPaths = {
   serviceRequestsOfferings: "/seller/service-requests?tab=offerings",
   categoryNew: "/seller/service-requests/categories/new",
   category: (id) => `/seller/service-requests/categories/${id}`,
+  offeringNew: (categoryId) =>
+    `/seller/service-requests/categories/${categoryId}/offerings/new`,
+  offering: (categoryId, serviceId) =>
+    `/seller/service-requests/categories/${categoryId}/offerings/${serviceId}`,
 };
 
 /** Routes inside the advanced Seller Tools app on port 3011. */
@@ -28,6 +34,10 @@ export const sellerProToolPaths: SellerToolPaths = {
   serviceRequestsOfferings: "/seller-pro/service-requests?tab=offerings",
   categoryNew: "/seller-pro/service-requests/categories/new",
   category: (id) => `/seller-pro/service-requests/categories/${id}`,
+  offeringNew: (categoryId) =>
+    `/seller-pro/service-requests/categories/${categoryId}/offerings/new`,
+  offering: (categoryId, serviceId) =>
+    `/seller-pro/service-requests/categories/${categoryId}/offerings/${serviceId}`,
 };
 
 type SellerToolContextValue = {

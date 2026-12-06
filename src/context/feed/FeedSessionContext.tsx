@@ -9,6 +9,7 @@ type FeedSessionValue = {
   avatarColor: string | null;
   verified: boolean;
   isGuardian: boolean;
+  showFamilyCircleNav: boolean;
   profileHref: string | null;
 };
 
@@ -19,6 +20,7 @@ const FeedSessionContext = createContext<FeedSessionValue>({
   avatarColor: null,
   verified: false,
   isGuardian: false,
+  showFamilyCircleNav: false,
   profileHref: null,
 });
 
@@ -29,6 +31,7 @@ export function FeedSessionProvider({
   avatarColor = null,
   verified = false,
   isGuardian = false,
+  showFamilyCircleNav = false,
   profileHref = null,
   children,
 }: {
@@ -38,12 +41,22 @@ export function FeedSessionProvider({
   avatarColor?: string | null;
   verified?: boolean;
   isGuardian?: boolean;
+  showFamilyCircleNav?: boolean;
   profileHref?: string | null;
   children: React.ReactNode;
 }) {
   return (
     <FeedSessionContext.Provider
-      value={{ userId, firstName, avatarUrl, avatarColor, verified, isGuardian, profileHref }}
+      value={{
+        userId,
+        firstName,
+        avatarUrl,
+        avatarColor,
+        verified,
+        isGuardian,
+        showFamilyCircleNav,
+        profileHref,
+      }}
     >
       {children}
     </FeedSessionContext.Provider>

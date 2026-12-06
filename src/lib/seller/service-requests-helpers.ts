@@ -294,6 +294,45 @@ function hashString(value: string): number {
   return hash >>> 0;
 }
 
+/** Stable day-by-day view bars for the current month. Future days stay empty. */
+export function buildSeededMonthlyViews(
+  seedKey: string,
+  now = new Date(),
+  extraViewsForDay?: (day: number, daySeed: number) => number,
+  revenueForDay?: (day: number) => number,
+): { points: DailyViewPoint[]; monthViews: number; monthLabel: string } {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const dayCount = Math.min(30, daysInMonth);
+  const monthLabel = now.toLocaleString("en-US", { month: "short", year: "numeric" });
+  const monthSeed = hashString(`${seedKey}:${year}-${month + 1}`);
+
+  const points: DailyViewPoint[] = [];
+  let monthViews = 0;
+  for (let day = 1; day <= dayCount; day += 1) {
+    if (day > today) {
+      points.push({ day, label: String(day), views: 0, revenue: 0 });
+      continue;
+    }
+
+    const date = new Date(year, month, day);
+    const weekday = date.getDay();
+    const weekendBoost = weekday === 0 || weekday === 6 ? 1.25 : 1;
+    const daySeed = hashString(`${monthSeed}:${day}`);
+    const base = 18 + (daySeed % 54);
+    const wave = 8 + ((daySeed >> 3) % 22);
+    const extra = extraViewsForDay?.(day, daySeed) ?? 0;
+    const views = Math.round((base + wave) * weekendBoost + extra);
+    const revenue = revenueForDay?.(day) ?? 0;
+    monthViews += views;
+    points.push({ day, label: String(day), views, revenue });
+  }
+
+  return { points, monthViews, monthLabel };
+}
+
 function normalizeKey(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -404,12 +443,6 @@ function buildMonthlyDailyViews(
 ): { points: DailyViewPoint[]; monthViews: number; monthLabel: string } {
   const year = now.getFullYear();
   const month = now.getMonth();
-  const today = now.getDate();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const dayCount = Math.min(30, daysInMonth);
-  const monthLabel = now.toLocaleString("en-US", { month: "short", year: "numeric" });
-  const monthSeed = hashString(`sr-views:${slug}:${year}-${month + 1}`);
-
   const bookingsByDay = new Map<number, number>();
   const revenueByDay = new Map<number, number>();
   for (const booking of bookings) {
@@ -417,36 +450,18 @@ function buildMonthlyDailyViews(
     const created = new Date(booking.createdAt);
     if (created.getFullYear() !== year || created.getMonth() !== month) continue;
     const day = created.getDate();
-    if (day > dayCount) continue;
     bookingsByDay.set(day, (bookingsByDay.get(day) ?? 0) + 1);
     if (isCompletedBookingStatus(booking.status)) {
       revenueByDay.set(day, (revenueByDay.get(day) ?? 0) + booking.totalFee);
     }
   }
 
-  const points: DailyViewPoint[] = [];
-  let monthViews = 0;
-  for (let day = 1; day <= dayCount; day += 1) {
-    // Only passed days of the current month get a bar.
-    if (day > today) {
-      points.push({ day, label: String(day), views: 0, revenue: 0 });
-      continue;
-    }
-
-    const date = new Date(year, month, day);
-    const weekday = date.getDay();
-    const weekendBoost = weekday === 0 || weekday === 6 ? 1.25 : 1;
-    const daySeed = hashString(`${monthSeed}:${day}`);
-    const base = 18 + (daySeed % 54);
-    const wave = 8 + ((daySeed >> 3) % 22);
-    const bookingBoost = (bookingsByDay.get(day) ?? 0) * (10 + (daySeed % 8));
-    const views = Math.round((base + wave) * weekendBoost + bookingBoost);
-    const revenue = revenueByDay.get(day) ?? 0;
-    monthViews += views;
-    points.push({ day, label: String(day), views, revenue });
-  }
-
-  return { points, monthViews, monthLabel };
+  return buildSeededMonthlyViews(
+    `sr-views:${slug}`,
+    now,
+    (day, daySeed) => (bookingsByDay.get(day) ?? 0) * (10 + (daySeed % 8)),
+    (day) => revenueByDay.get(day) ?? 0,
+  );
 }
 
 /** Roll-up for the Seller dashboard Service requests card. */

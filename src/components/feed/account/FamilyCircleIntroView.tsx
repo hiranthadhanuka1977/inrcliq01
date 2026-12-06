@@ -56,14 +56,43 @@ export default function FamilyCircleIntroView({
       setState({
         ...state,
         enabled: true,
-        canDisable: true,
+        canDisable: !state.hasMinors,
         identityVerified: true,
+        navVisible: true,
         ...data,
       });
-      router.push("/family-circle");
       router.refresh();
     } catch {
       setError("Unable to enable Family Circle.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function setNavVisible(navVisible: boolean) {
+    setError("");
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/feed/me/family-circle", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ navVisible }),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      } & Partial<FamilyCircleSettingsState>;
+      if (!response.ok) {
+        setError(data.error ?? "Unable to update the left navigation.");
+        return;
+      }
+      setState({
+        ...state,
+        navVisible,
+        ...data,
+      });
+      router.refresh();
+    } catch {
+      setError("Unable to update the left navigation.");
     } finally {
       setIsSubmitting(false);
     }
@@ -132,6 +161,27 @@ export default function FamilyCircleIntroView({
                 ? "Family Circle is on because you have minors to monitor."
                 : "Family Circle is on for this account."}
             </p>
+            <div className="family-circle-intro__nav-toggle">
+              <div>
+                <strong id="family-circle-nav-label">Show in left navigation</strong>
+                <p>
+                  Turn this off to hide Family Circle from the left menu. You can still open it
+                  from Settings.
+                </p>
+              </div>
+              <label className={`toggle-switch${isSubmitting ? " is-disabled" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={state.navVisible}
+                  onChange={(event) => void setNavVisible(event.target.checked)}
+                  disabled={isSubmitting}
+                  aria-labelledby="family-circle-nav-label"
+                />
+                <span className="toggle-switch__track" aria-hidden="true">
+                  <span className="toggle-switch__thumb" />
+                </span>
+              </label>
+            </div>
             <div className="account-settings__actions">
               <Link href="/family-circle" className="btn btn--primary">
                 Open Family Circle
@@ -152,8 +202,8 @@ export default function FamilyCircleIntroView({
           <div className="family-circle-intro__status">
             <p>
               {state.identityVerified
-                ? "Ready to enable. You already confirmed you are an adult."
-                : "Before you enable, confirm you are an adult with an ID and a selfie."}
+                ? "Turn Family Circle on to add it to the left menu. You can do this before anyone is linked."
+                : "Confirm you are an adult with an ID and a selfie, then Family Circle turns on and appears in the left menu."}
             </p>
             <button
               type="button"
@@ -161,11 +211,7 @@ export default function FamilyCircleIntroView({
               onClick={() => void enableFamilyCircle()}
               disabled={isSubmitting || state.identityRejected}
             >
-              {isSubmitting
-                ? "Enabling…"
-                : state.identityVerified
-                  ? "Enable Family Circle"
-                  : "Continue to enable"}
+              {isSubmitting ? "Enabling…" : "Enable Family Circle"}
             </button>
             {state.identityRejected ? (
               <p className="field-error" role="alert">

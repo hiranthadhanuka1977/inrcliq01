@@ -10,6 +10,8 @@ export type FamilyCircleSettingsState = {
   canDisable: boolean;
   identityVerified: boolean;
   identityRejected: boolean;
+  /** When true, Family Circle appears in the left navigation. */
+  navVisible: boolean;
 };
 
 export async function getFamilyCircleSettingsState(user: {
@@ -17,20 +19,28 @@ export async function getFamilyCircleSettingsState(user: {
   accountType: AccountType;
   guardianIdentityStatus: string | null;
   familyCircleEnabledAt?: Date | null;
+  familyCircleNavHidden?: boolean;
 }): Promise<FamilyCircleSettingsState> {
   const hasMinors = await hasLinkedChildren(user.id);
   const optedIn = user.familyCircleEnabledAt != null;
-  const enabled =
-    user.accountType === AccountType.GUARDIAN || hasMinors || optedIn;
+  const enabled = hasMinors || optedIn;
 
   return {
     accountType: user.accountType,
     enabled,
     hasMinors,
-    canDisable: optedIn && !hasMinors && user.accountType !== AccountType.GUARDIAN,
+    canDisable: optedIn && !hasMinors,
     identityVerified: hasCompletedAdultIdentity(user.guardianIdentityStatus),
     identityRejected: user.guardianIdentityStatus === "rejected",
+    navVisible: user.familyCircleNavHidden !== true,
   };
+}
+
+export async function setFamilyCircleNavVisible(userId: string, navVisible: boolean) {
+  await prisma.user.update({
+    where: { id: userId },
+    data: { familyCircleNavHidden: !navVisible },
+  });
 }
 
 export async function enableFamilyCircle(user: {
@@ -69,7 +79,7 @@ export async function enableFamilyCircle(user: {
   if (user.familyCircleEnabledAt == null) {
     await prisma.user.update({
       where: { id: user.id },
-      data: { familyCircleEnabledAt: new Date() },
+      data: { familyCircleEnabledAt: new Date(), familyCircleNavHidden: false },
     });
   }
 
@@ -88,15 +98,6 @@ export async function disableFamilyCircle(user: {
       status: 403,
       code: "has_minors",
       error: "Family Circle stays on while you have minors to monitor.",
-    };
-  }
-
-  if (user.accountType === AccountType.GUARDIAN) {
-    return {
-      ok: false as const,
-      status: 403,
-      code: "guardian_account",
-      error: "Guardian accounts keep Family Circle as part of this account type.",
     };
   }
 

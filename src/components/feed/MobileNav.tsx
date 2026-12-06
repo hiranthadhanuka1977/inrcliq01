@@ -84,7 +84,7 @@ type SheetKind = "media" | "more" | null;
 
 export default function MobileNav() {
   const pathname = usePathname();
-  const { firstName, verified, isGuardian } = useFeedSession();
+  const { firstName, verified, showFamilyCircleNav } = useFeedSession();
   const { theme, toggleTheme } = useFeedTheme();
   const [openSheet, setOpenSheet] = useState<SheetKind>(null);
   const [selectedMedia, setSelectedMedia] = useState<MediaSelection | null>(null);
@@ -100,7 +100,7 @@ export default function MobileNav() {
   const pathMedia = mediaSelectionFromPath(pathname);
   const effectiveMedia: MediaSelection | null = pathMedia ?? selectedMedia;
   const moreItems = useMemo(() => {
-    if (!isGuardian) return MOBILE_MORE_ITEMS;
+    if (!showFamilyCircleNav) return MOBILE_MORE_ITEMS;
     const sellerIndex = MOBILE_MORE_ITEMS.findIndex((item) => item.label === "Seller Tools");
     const insertAt = sellerIndex === -1 ? MOBILE_MORE_ITEMS.length : sellerIndex + 1;
     return [
@@ -108,7 +108,7 @@ export default function MobileNav() {
       { label: "Family Circle", href: "/family-circle", icon: "family-circle" as const },
       ...MOBILE_MORE_ITEMS.slice(insertAt),
     ];
-  }, [isGuardian]);
+  }, [showFamilyCircleNav]);
 
   useEffect(() => {
     if (pathMedia) return;

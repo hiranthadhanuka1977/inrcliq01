@@ -5,6 +5,10 @@ import type {
   CollectionProductKind,
   CreatorCollection,
 } from "@/types/feed/collection";
+import {
+  buildSeededMonthlyViews,
+  type DailyViewPoint,
+} from "@/lib/seller/service-requests-helpers";
 
 export type CollectionSummaryStats = {
   products: number;
@@ -13,6 +17,9 @@ export type CollectionSummaryStats = {
   sold: number;
   rating: number;
   onOffer: number;
+  dailyViews: DailyViewPoint[];
+  monthViews: number;
+  monthLabel: string;
 };
 
 function parseSoldCount(label: string): number {
@@ -30,10 +37,27 @@ function productRating(product: CollectionProduct): number {
 /** Roll-up for the Seller dashboard Collection card (catalog signals). */
 export function getCollectionSummaryStats(
   collection: CreatorCollection | null | undefined,
+  slug = "creator",
+  now = new Date(),
 ): CollectionSummaryStats {
   const products = collection?.products ?? [];
+  const views = buildSeededMonthlyViews(
+    `collection-views:${slug}`,
+    now,
+    (_day, daySeed) => Math.min(16, products.length) + (daySeed % 6),
+  );
   if (products.length === 0) {
-    return { products: 0, physical: 0, digital: 0, sold: 0, rating: 0, onOffer: 0 };
+    return {
+      products: 0,
+      physical: 0,
+      digital: 0,
+      sold: 0,
+      rating: 0,
+      onOffer: 0,
+      dailyViews: [],
+      monthViews: 0,
+      monthLabel: views.monthLabel,
+    };
   }
 
   const physical = products.filter((product) => product.kind === "physical").length;
@@ -54,6 +78,9 @@ export function getCollectionSummaryStats(
     sold,
     rating,
     onOffer,
+    dailyViews: views.points,
+    monthViews: views.monthViews,
+    monthLabel: views.monthLabel,
   };
 }
 

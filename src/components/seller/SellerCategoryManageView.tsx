@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { HelpTip } from "@/components/seller/HelpTip";
 import {
   SellerImageUploadField,
   servicePosterUrl,
@@ -40,9 +41,39 @@ const DELIVERY_FORMAT_LABELS: Record<RequestDeliveryFormatKind, string> = {
 };
 
 const CATEGORY_ICONS = ["gift", "coach", "stage"] as const;
-type ServiceEditTarget = {
-  service: RequestService;
-  isNew: boolean;
+
+function FieldWithTip({
+  label,
+  tip,
+  children,
+}: {
+  label: string;
+  tip: string;
+  children: (id: string) => ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="field">
+      <span className="field-label seller-field-label">
+        <label htmlFor={id}>{label}</label>
+        <HelpTip label={label} text={tip} />
+      </span>
+      {children(id)}
+    </div>
+  );
+}
+
+const DELIVERY_FORMAT_COPY: Record<RequestDeliveryFormatKind, string> = {
+  text: "A written message fans can read.",
+  audio: "A voice message fans can play.",
+  video: "A video message fans can watch.",
+};
+
+const FORMAT_OPTION_TIPS: Record<string, string> = {
+  Length: "Fans choose how long the delivery is. You can charge an add-on for each length.",
+  Tone: "Fans choose the tone, such as warm, funny, or energetic.",
+  Framing: "Fans choose how the message is framed, such as a direct greeting or a story.",
+  Captions: "Fans can ask for on-screen captions with this format.",
 };
 
 function linesToText(lines: string[]) {
@@ -59,11 +90,13 @@ function textToLines(value: string) {
 type SellerCategoryManageViewProps = {
   categoryId: string;
   initialConfig: SellerServiceRequestsConfig;
+  initialTab?: "details" | "offerings";
 };
 
 export function SellerCategoryManageView({
   categoryId,
   initialConfig,
+  initialTab = "details",
 }: SellerCategoryManageViewProps) {
   const router = useRouter();
   const paths = useSellerToolPaths();
@@ -72,12 +105,12 @@ export function SellerCategoryManageView({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [editTarget, setEditTarget] = useState<ServiceEditTarget | null>(null);
-  const [publishPrompt, setPublishPrompt] = useState<RequestService | null>(null);
-  const [publishLive, setPublishLive] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmName, setDeleteConfirmName] = useState("");
+  const [tab, setTab] = useState<"details" | "offerings">(
+    initialTab === "offerings" ? "offerings" : "details",
+  );
   const menuRef = useRef<HTMLDivElement>(null);
 
   const category = useMemo(
@@ -173,123 +206,6 @@ export function SellerCategoryManageView({
     }
 
     await saveConfig(enabled, content);
-  }
-
-  function openNewService() {
-    if (!category) return;
-    const used = new Set(
-      content.categories.flatMap((item) => item.services.map((service) => service.id)),
-    );
-    setPublishPrompt(null);
-    setPublishLive(false);
-    setEditTarget({
-      service: createEmptyService("New service", used),
-      isNew: true,
-    });
-  }
-
-  function openEditService(service: RequestService) {
-    setPublishPrompt(null);
-    setPublishLive(false);
-    setEditTarget({
-      service: JSON.parse(JSON.stringify(service)) as RequestService,
-      isNew: false,
-    });
-  }
-
-  function requestServiceSave(service: RequestService) {
-    if (!editTarget || !category) return;
-
-    if (!serviceHasRequiredImage(service)) {
-      setError("Add a preview image for this offering before saving.");
-      return;
-    }
-
-    if (!categoryHasRequiredImage(category)) {
-      setError(
-        `Add a background image for “${category.title || "Untitled category"}” before adding offerings.`,
-      );
-      return;
-    }
-
-    if (editTarget.isNew) {
-      setError("");
-      setPublishLive(false);
-      // Keep the filled draft on editTarget so Back can remount the editor with it.
-      setEditTarget({ service, isNew: true });
-      setPublishPrompt(service);
-      return;
-    }
-
-    void commitServiceEdit(service);
-  }
-
-  function cancelPublishPrompt() {
-    if (publishPrompt && editTarget) {
-      setEditTarget({ service: publishPrompt, isNew: editTarget.isNew });
-    }
-    setPublishPrompt(null);
-    setPublishLive(false);
-  }
-
-  async function confirmPublishPrompt() {
-    if (!publishPrompt) return;
-    const ok = await commitServiceEdit({ ...publishPrompt, published: publishLive });
-    if (ok) {
-      setPublishPrompt(null);
-      setPublishLive(false);
-    }
-  }
-
-  async function commitServiceEdit(service: RequestService): Promise<boolean> {
-    if (!editTarget || !category) return false;
-
-    if (!serviceHasRequiredImage(service)) {
-      setError("Add a preview image for this offering before saving.");
-      return false;
-    }
-
-    if (!categoryHasRequiredImage(category)) {
-      setError(
-        `Add a background image for “${category.title || "Untitled category"}” before adding offerings.`,
-      );
-      return false;
-    }
-
-    let nextService = service;
-    if (editTarget.isNew) {
-      const used = new Set(
-        content.categories.flatMap((item) => item.services.map((entry) => entry.id)),
-      );
-      nextService = {
-        ...service,
-        id: slugifyServiceId(service.label, used),
-        published: Boolean(service.published),
-      };
-    }
-
-    const nextCategories = content.categories.map((item) => {
-      if (item.id !== categoryId) return item;
-      if (editTarget.isNew) {
-        return { ...item, services: [...item.services, nextService] };
-      }
-      return {
-        ...item,
-        services: item.services.map((entry) =>
-          entry.id === nextService.id ? nextService : entry,
-        ),
-      };
-    });
-
-    const nextContent: CreatorRequestsContent = {
-      ...content,
-      categories: nextCategories,
-      startingRange: recomputeStartingRange({ ...content, categories: nextCategories }),
-    };
-
-    const ok = await saveConfig(enabled, nextContent);
-    if (ok) setEditTarget(null);
-    return ok;
   }
 
   async function removeService(serviceId: string) {
@@ -424,7 +340,28 @@ export function SellerCategoryManageView({
         </p>
       ) : null}
 
+      <div className="seller-tabs" role="tablist" aria-label="Category sections">
+        {(
+          [
+            { id: "details", label: "Category" },
+            { id: "offerings", label: "Offerings" },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            className={`seller-tabs__tab${tab === item.id ? " is-active" : ""}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       <div className="seller-category-manage">
+        {tab === "details" ? (
         <section className="seller-manage-section" aria-labelledby="cat-tile-heading">
           <header className="seller-manage-section__head">
             <div>
@@ -439,58 +376,79 @@ export function SellerCategoryManageView({
           </header>
 
           <div className="seller-form-grid">
-            <label className="field">
-              <span className="field-label">Title</span>
-              <input
-                className="input"
-                value={category.title}
-                onChange={(event) => updateCategory({ title: event.target.value })}
-                placeholder="Special occasion shout outs"
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Intent (fan-facing)</span>
-              <input
-                className="input"
-                value={category.intent}
-                onChange={(event) => updateCategory({ intent: event.target.value })}
-                placeholder="Celebrate someone"
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Icon</span>
-              <select
-                className="select"
-                value={category.icon}
-                onChange={(event) =>
-                  updateCategory({
-                    icon: event.target.value as RequestCategory["icon"],
-                  })
-                }
-              >
-                {CATEGORY_ICONS.map((icon) => (
-                  <option key={icon} value={icon}>
-                    {icon}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FieldWithTip
+              label="Title"
+              tip="The category name fans see on the tile, such as Special occasion shout outs."
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  value={category.title}
+                  onChange={(event) => updateCategory({ title: event.target.value })}
+                  placeholder="Special occasion shout outs"
+                />
+              )}
+            </FieldWithTip>
+            <FieldWithTip
+              label="Intent (fan-facing)"
+              tip="A short line above the title that tells fans what this category is for, such as Celebrate someone."
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  value={category.intent}
+                  onChange={(event) => updateCategory({ intent: event.target.value })}
+                  placeholder="Celebrate someone"
+                />
+              )}
+            </FieldWithTip>
+            <FieldWithTip
+              label="Icon"
+              tip="The small symbol shown with this category while fans choose an experience."
+            >
+              {(id) => (
+                <select
+                  id={id}
+                  className="select"
+                  value={category.icon}
+                  onChange={(event) =>
+                    updateCategory({
+                      icon: event.target.value as RequestCategory["icon"],
+                    })
+                  }
+                >
+                  {CATEGORY_ICONS.map((icon) => (
+                    <option key={icon} value={icon}>
+                      {icon}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FieldWithTip>
           </div>
 
-          <label className="field">
-            <span className="field-label">Short blurb</span>
-            <textarea
-              className="input seller-textarea"
-              rows={2}
-              value={category.blurb}
-              onChange={(event) => updateCategory({ blurb: event.target.value })}
-              placeholder="A line that helps fans understand this category"
-            />
-          </label>
+          <FieldWithTip
+            label="Short blurb"
+            tip="One or two sentences that explain this category before fans open it."
+          >
+            {(id) => (
+              <textarea
+                id={id}
+                className="input seller-textarea"
+                rows={2}
+                value={category.blurb}
+                onChange={(event) => updateCategory({ blurb: event.target.value })}
+                placeholder="A line that helps fans understand this category"
+              />
+            )}
+          </FieldWithTip>
 
           <SellerImageUploadField
             label="Category background image"
             hint="Used on the category tile in the fan choose flow. Required before offerings go live."
+            tip="The picture on the category tile. Offerings cannot be added until this image is set."
             value={category.image}
             required
             aspect="square"
@@ -504,15 +462,20 @@ export function SellerCategoryManageView({
             onError={setError}
           />
 
-          <label className="field">
-            <span className="field-label">Image alt text</span>
-            <input
-              className="input"
-              value={category.imageAlt}
-              onChange={(event) => updateCategory({ imageAlt: event.target.value })}
-              placeholder="Describe the image for accessibility"
-            />
-          </label>
+          <FieldWithTip
+            label="Image alt text"
+            tip="A short description of the background image for people using screen readers."
+          >
+            {(id) => (
+              <input
+                id={id}
+                className="input"
+                value={category.imageAlt}
+                onChange={(event) => updateCategory({ imageAlt: event.target.value })}
+                placeholder="Describe the image for accessibility"
+              />
+            )}
+          </FieldWithTip>
 
           <label className="seller-toggle seller-toggle--compact">
             <input
@@ -520,38 +483,23 @@ export function SellerCategoryManageView({
               checked={Boolean(category.popular)}
               onChange={(event) => updateCategory({ popular: event.target.checked })}
             />
-            <span>Mark category as popular</span>
+            <span className="seller-toggle__label-row">
+              Mark category as popular
+              <HelpTip
+                label="Popular category"
+                text="Marks this category as a popular choice so fans can spot it faster."
+              />
+            </span>
           </label>
 
           <div className="seller-toggle seller-toggle--switch">
             <span>
               <strong id="instant-booking-label" className="seller-toggle__label-row">
                 Instant booking
-                <span className="help-tip">
-                  <button
-                    type="button"
-                    className="help-tip__trigger"
-                    aria-label="About instant booking"
-                    aria-describedby="instant-booking-tip"
-                  >
-                    <svg
-                      className="help-tip__icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      aria-hidden="true"
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                      <line x1="12" y1="17" x2="12.01" y2="17" />
-                    </svg>
-                  </button>
-                  <span className="help-tip__content" id="instant-booking-tip" role="tooltip">
-                    Instant bookings are approved automatically after payment. Other bookings stay
-                    pending until you and the fan agree on the details and conditions.
-                  </span>
-                </span>
+                <HelpTip
+                  label="Instant booking"
+                  text="Instant bookings are approved automatically after payment. Other bookings stay pending until you and the fan agree on the details and conditions."
+                />
               </strong>
             </span>
             <label className={`toggle-switch${saving ? " is-disabled" : ""}`}>
@@ -579,7 +527,7 @@ export function SellerCategoryManageView({
             </button>
           </div>
         </section>
-
+        ) : (
         <section className="seller-manage-section" aria-labelledby="cat-offerings-heading">
           <header className="seller-manage-section__head">
             <div>
@@ -587,43 +535,44 @@ export function SellerCategoryManageView({
                 Offerings in this category
               </h2>
               <p className="seller-manage-section__hint">
-                Bookable services inside this category. Changes save as soon as you add, edit, or
-                remove an offering.
+                Add and edit open their own pages. Removing an offering saves immediately.
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn--primary btn--sm"
-              onClick={openNewService}
-              disabled={saving || !canAddOffering}
-              title={
-                canAddOffering
-                  ? undefined
-                  : "Add a category background image before adding offerings"
-              }
-            >
-              Add offering
-            </button>
+            {canAddOffering ? (
+              <Link href={paths.offeringNew(categoryId)} className="btn btn--primary btn--sm">
+                Add offering
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                disabled
+                title="Add a category background image before adding offerings"
+              >
+                Add offering
+              </button>
+            )}
           </header>
 
           {!canAddOffering ? (
-            <p className="seller-inline-hint" role="status">
-              Add a category background image above before you can add offerings.
-            </p>
+              <p className="seller-inline-hint" role="status">
+                Add a category background image on the Category tab before you can add offerings.
+              </p>
           ) : null}
 
           {category.services.length === 0 ? (
             <div className="seller-empty seller-empty--inset">
               <strong>No offerings yet</strong>
               <p>Add the first bookable service fans can choose in this category.</p>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={openNewService}
-                disabled={saving || !canAddOffering}
-              >
-                Add offering
-              </button>
+              {canAddOffering ? (
+                <Link href={paths.offeringNew(categoryId)} className="btn btn--secondary btn--sm">
+                  Add offering
+                </Link>
+              ) : (
+                <button type="button" className="btn btn--secondary btn--sm" disabled>
+                  Add offering
+                </button>
+              )}
             </div>
           ) : (
             <ul className="seller-service-list">
@@ -655,13 +604,12 @@ export function SellerCategoryManageView({
                       </span>
                     </div>
                     <div className="seller-service-row__actions">
-                      <button
-                        type="button"
+                      <Link
+                        href={paths.offering(categoryId, service.id)}
                         className="btn btn--secondary btn--sm"
-                        onClick={() => openEditService(service)}
                       >
                         Edit
-                      </button>
+                      </Link>
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm seller-btn-danger"
@@ -677,71 +625,8 @@ export function SellerCategoryManageView({
             </ul>
           )}
         </section>
+        )}
       </div>
-
-      {editTarget && !publishPrompt ? (
-        <ServiceEditorModal
-          service={editTarget.service}
-          isNew={editTarget.isNew}
-          saving={saving}
-          onClose={() => setEditTarget(null)}
-          onSave={requestServiceSave}
-        />
-      ) : null}
-
-      {publishPrompt ? (
-        <div
-          className="modal-backdrop is-open"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="publish-offering-title"
-        >
-          <div className="modal seller-publish-modal">
-            <h2 id="publish-offering-title">Publish this offering?</h2>
-            <p className="seller-publish-modal__copy">
-              <strong>{publishPrompt.label.trim() || "Untitled offering"}</strong> will be saved to
-              this category. Turn on the toggle below if you want fans to book it now. Leave it off
-              to keep it as a draft.
-            </p>
-            <label className="seller-toggle">
-              <input
-                type="checkbox"
-                checked={publishLive}
-                onChange={(event) => setPublishLive(event.target.checked)}
-                disabled={saving}
-              />
-              <span>
-                <strong>Publish and make live</strong>
-                <span className="seller-toggle__hint">
-                  Ready state — visible on your public requests page for fans to book.
-                </span>
-              </span>
-            </label>
-            <div className="seller-form-actions">
-              <button
-                type="button"
-                className="btn btn--secondary"
-                onClick={cancelPublishPrompt}
-                disabled={saving}
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary"
-                onClick={() => void confirmPublishPrompt()}
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving…"
-                  : publishLive
-                    ? "Publish offering"
-                    : "Save as draft"}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {deleteOpen ? (
         <div className="modal-backdrop is-open" role="dialog" aria-modal="true" aria-labelledby="delete-category-title">
@@ -798,12 +683,14 @@ function ServiceEditorModal({
   saving,
   onClose,
   onSave,
+  presentation = "modal",
 }: {
   service: RequestService;
   isNew: boolean;
   saving: boolean;
   onClose: () => void;
   onSave: (service: RequestService) => void | Promise<void>;
+  presentation?: "modal" | "page";
 }) {
   const [service, setService] = useState<RequestService>(() => ({
     ...initial,
@@ -875,17 +762,30 @@ function ServiceEditorModal({
   }
 
   return (
-    <div className="modal-backdrop is-open" role="dialog" aria-modal="true">
-      <div className="modal seller-service-modal">
-        <h2>{isNew ? "Add offering" : "Edit offering"}</h2>
-        <p className="seller-service-modal__lead">
-          This is what fans book inside the category. A preview image is required before it can go
-          live.
-        </p>
+    <div
+      className={
+        presentation === "page"
+          ? "seller-service-modal seller-offering-editor"
+          : "modal-backdrop is-open"
+      }
+      role={presentation === "page" ? undefined : "dialog"}
+      aria-modal={presentation === "page" ? undefined : true}
+    >
+      <div className={presentation === "page" ? undefined : "modal seller-service-modal"}>
+        {presentation === "modal" ? (
+          <>
+            <h2>{isNew ? "Add offering" : "Edit offering"}</h2>
+            <p className="seller-service-modal__lead">
+              This is what fans book inside the category. A preview image is required before it can go
+              live.
+            </p>
+          </>
+        ) : null}
         <form onSubmit={handleSubmit}>
           <SellerImageUploadField
             label="Preview / sample image"
             hint="Shown on the service detail card fans see when booking."
+            tip="The sample image fans see on this offering. It is required before the offering can go live."
             value={servicePosterUrl(service)}
             required
             aspect="wide"
@@ -906,27 +806,37 @@ function ServiceEditorModal({
           ) : null}
 
           <div className="seller-form-grid">
-            <label className="field">
-              <span className="field-label">Offering name</span>
-              <input
-                className="input"
-                required
-                value={service.label}
-                onChange={(event) => setService({ ...service, label: event.target.value })}
-                placeholder="Birthday greeting"
-              />
-            </label>
+            <FieldWithTip
+              label="Offering name"
+              tip="The name fans pick when they book, such as Birthday greeting."
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  required
+                  value={service.label}
+                  onChange={(event) => setService({ ...service, label: event.target.value })}
+                  placeholder="Birthday greeting"
+                />
+              )}
+            </FieldWithTip>
             <label className="seller-toggle seller-toggle--compact">
               <input
                 type="checkbox"
                 checked={Boolean(service.popular)}
                 onChange={(event) => setService({ ...service, popular: event.target.checked })}
               />
-              <span>Mark as popular</span>
+              <span className="seller-toggle__label-row">
+                Mark as popular
+                <HelpTip
+                  label="Popular offering"
+                  text="Shows this offering as a popular choice inside the category."
+                />
+              </span>
             </label>
           </div>
-          {!isNew ? (
-            <label className="seller-toggle">
+          <label className="seller-toggle">
               <input
                 type="checkbox"
                 checked={service.published !== false}
@@ -934,77 +844,115 @@ function ServiceEditorModal({
                 disabled={saving}
               />
               <span>
-                <strong>Publish and make live</strong>
+                <strong className="seller-toggle__label-row">
+                  Publish and make live
+                  <HelpTip
+                    label="Publish offering"
+                    text="When this is on, fans can book the offering. When it is off, the offering stays a draft."
+                  />
+                </strong>
                 <span className="seller-toggle__hint">
                   When on, fans can book this offering on your public requests page.
                 </span>
               </span>
             </label>
-          ) : null}
-          <label className="field">
-            <span className="field-label">Short description</span>
-            <input
-              className="input"
-              value={service.blurb}
-              onChange={(event) => setService({ ...service, blurb: event.target.value })}
-              placeholder="A one-line summary shown in the offering list"
-            />
-          </label>
+          <FieldWithTip
+            label="Short description"
+            tip="The one-line summary fans see in the offering list."
+          >
+            {(id) => (
+              <input
+                id={id}
+                className="input"
+                value={service.blurb}
+                onChange={(event) => setService({ ...service, blurb: event.target.value })}
+                placeholder="A one-line summary shown in the offering list"
+              />
+            )}
+          </FieldWithTip>
           <div className="seller-form-grid">
-            <label className="field">
-              <span className="field-label">Price min ($)</span>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                value={service.priceMin}
-                onChange={(event) =>
-                  setService({ ...service, priceMin: Number(event.target.value) })
-                }
-              />
-            </label>
-            <label className="field">
-              <span className="field-label">Price max ($)</span>
-              <input
-                className="input"
-                type="number"
-                min={0}
-                value={service.priceMax}
-                onChange={(event) =>
-                  setService({ ...service, priceMax: Number(event.target.value) })
-                }
-              />
-            </label>
+            <FieldWithTip
+              label="Price min ($)"
+              tip="The lowest price in the range fans see. Length add-ons are charged on top of this."
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  type="number"
+                  min={0}
+                  value={service.priceMin}
+                  onChange={(event) =>
+                    setService({ ...service, priceMin: Number(event.target.value) })
+                  }
+                />
+              )}
+            </FieldWithTip>
+            <FieldWithTip
+              label="Price max ($)"
+              tip="The highest price in the range fans see before they personalize the request."
+            >
+              {(id) => (
+                <input
+                  id={id}
+                  className="input"
+                  type="number"
+                  min={0}
+                  value={service.priceMax}
+                  onChange={(event) =>
+                    setService({ ...service, priceMax: Number(event.target.value) })
+                  }
+                />
+              )}
+            </FieldWithTip>
           </div>
 
-          <fieldset className="seller-delivery-formats">
-            <legend className="seller-delivery-formats__legend">Delivery formats</legend>
-            <p className="seller-delivery-formats__hint">
-              Choose which formats fans can request. For each enabled format, decide which options
-              they pick — and set length add-ons on top of the base price.
-            </p>
+          <section className="seller-formats" aria-labelledby="delivery-formats-heading">
+            <header className="seller-formats__intro">
+              <h2 id="delivery-formats-heading" className="seller-formats__title">
+                Delivery formats
+                <HelpTip
+                  label="Delivery formats"
+                  text="Fans can only request the formats you turn on. Personalization options apply to that format alone."
+                />
+              </h2>
+              <p>
+                Turn a format on, then choose what fans can personalize. Length add-ons are charged
+                on top of the minimum price.
+              </p>
+            </header>
+            <div className="seller-formats__list">
             {(Object.keys(DELIVERY_FORMAT_LABELS) as RequestDeliveryFormatKind[]).map((kind) => {
               const config = deliveryFormats[kind];
+              const formatLabel = DELIVERY_FORMAT_LABELS[kind];
               return (
-                <div
+                <article
                   key={kind}
-                  className={`seller-delivery-format${config.enabled ? " is-enabled" : ""}`}
+                  className={`seller-formats__card${config.enabled ? " is-on" : ""}`}
                 >
-                  <label className="seller-toggle seller-toggle--compact">
-                    <input
-                      type="checkbox"
-                      checked={config.enabled}
-                      disabled={saving}
-                      onChange={(event) => patchFormat(kind, { enabled: event.target.checked })}
-                    />
-                    <span>
-                      <strong>{DELIVERY_FORMAT_LABELS[kind]}</strong>
-                    </span>
-                  </label>
+                  <div className="seller-formats__card-head">
+                    <div>
+                      <h3>{formatLabel}</h3>
+                      <p>{DELIVERY_FORMAT_COPY[kind]}</p>
+                    </div>
+                    <label className={`toggle-switch${saving ? " is-disabled" : ""}`}>
+                      <input
+                        type="checkbox"
+                        checked={config.enabled}
+                        disabled={saving}
+                        onChange={(event) => patchFormat(kind, { enabled: event.target.checked })}
+                        aria-label={`Offer ${formatLabel}`}
+                      />
+                      <span className="toggle-switch__track" aria-hidden="true">
+                        <span className="toggle-switch__thumb" />
+                      </span>
+                    </label>
+                  </div>
 
                   {config.enabled ? (
-                    <div className="seller-delivery-format__body">
-                      <div className="seller-delivery-format__options" role="group" aria-label={`${DELIVERY_FORMAT_LABELS[kind]} options`}>
+                    <div className="seller-formats__body">
+                      <p className="seller-formats__choices-label">What fans can personalize</p>
+                      <div className="seller-formats__choices" role="group" aria-label={`${formatLabel} options`}>
                         {(
                           [
                             ["lengthEnabled", "Length"],
@@ -1013,70 +961,72 @@ function ServiceEditorModal({
                             ["captionsEnabled", "Captions"],
                           ] as const
                         ).map(([key, label]) => (
-                          <label key={key} className="seller-toggle seller-toggle--compact">
+                          <label key={key} className="seller-formats__choice">
                             <input
                               type="checkbox"
                               checked={config[key]}
                               disabled={saving}
                               onChange={(event) => patchFormat(kind, { [key]: event.target.checked })}
                             />
-                            <span>{label}</span>
+                            <span>
+                              <strong>{label}</strong>
+                              <small>{FORMAT_OPTION_TIPS[label]}</small>
+                            </span>
                           </label>
                         ))}
                       </div>
 
                       {config.lengthEnabled ? (
-                        <div className="seller-length-options">
-                          <div className="seller-length-options__head">
-                            <p className="seller-length-options__title">Length pricing</p>
-                            <p className="seller-length-options__hint">
-                              Add-on amounts are charged on top of the base (price min).
-                            </p>
+                        <div className="seller-formats__lengths">
+                          <div className="seller-formats__lengths-head">
+                            <h4>Length choices</h4>
+                            <p>The add-on is added to the ${service.priceMin || 0} minimum price.</p>
                           </div>
-                          <div className="seller-length-options__rows">
+                          <div className="seller-formats__length-labels" aria-hidden="true">
+                            <span>Name fans see</span>
+                            <span>Add-on ($)</span>
+                            <span />
+                          </div>
+                          <div className="seller-formats__length-rows">
                             {config.lengthOptions.map((option, index) => (
-                              <div key={option.id} className="seller-length-options__row">
-                                <label className="field">
-                                  <span className="field-label">Label</span>
-                                  <input
-                                    className="input"
-                                    value={option.label}
-                                    disabled={saving}
-                                    onChange={(event) => {
-                                      const lengthOptions = config.lengthOptions.map((row, rowIndex) =>
-                                        rowIndex === index
-                                          ? { ...row, label: event.target.value }
-                                          : row,
-                                      );
-                                      patchFormat(kind, { lengthOptions });
-                                    }}
-                                  />
-                                </label>
-                                <label className="field">
-                                  <span className="field-label">Add-on ($)</span>
-                                  <input
-                                    className="input"
-                                    type="number"
-                                    min={0}
-                                    step={1}
-                                    value={option.priceAddon}
-                                    disabled={saving}
-                                    onChange={(event) => {
-                                      const lengthOptions = config.lengthOptions.map((row, rowIndex) =>
-                                        rowIndex === index
-                                          ? {
-                                              ...row,
-                                              priceAddon: Math.max(0, Number(event.target.value) || 0),
-                                            }
-                                          : row,
-                                      );
-                                      patchFormat(kind, { lengthOptions });
-                                    }}
-                                  />
-                                </label>
+                              <div key={option.id} className="seller-formats__length-row">
+                                <input
+                                  className="input"
+                                  value={option.label}
+                                  disabled={saving}
+                                  aria-label={`${formatLabel} length name`}
+                                  onChange={(event) => {
+                                    const lengthOptions = config.lengthOptions.map((row, rowIndex) =>
+                                      rowIndex === index
+                                        ? { ...row, label: event.target.value }
+                                        : row,
+                                    );
+                                    patchFormat(kind, { lengthOptions });
+                                  }}
+                                />
+                                <input
+                                  className="input"
+                                  type="number"
+                                  min={0}
+                                  step={1}
+                                  value={option.priceAddon}
+                                  disabled={saving}
+                                  aria-label={`${formatLabel} length add-on`}
+                                  onChange={(event) => {
+                                    const lengthOptions = config.lengthOptions.map((row, rowIndex) =>
+                                      rowIndex === index
+                                        ? {
+                                            ...row,
+                                            priceAddon: Math.max(0, Number(event.target.value) || 0),
+                                          }
+                                        : row,
+                                    );
+                                    patchFormat(kind, { lengthOptions });
+                                  }}
+                                />
                                 <button
                                   type="button"
-                                  className="btn btn--secondary seller-length-options__remove"
+                                  className="btn btn--secondary btn--sm seller-formats__remove"
                                   disabled={saving || config.lengthOptions.length <= 1}
                                   onClick={() => {
                                     patchFormat(kind, {
@@ -1091,7 +1041,7 @@ function ServiceEditorModal({
                           </div>
                           <button
                             type="button"
-                            className="btn btn--secondary seller-length-options__add"
+                            className="btn btn--secondary btn--sm seller-formats__add"
                             disabled={saving}
                             onClick={() => {
                               patchFormat(kind, {
@@ -1102,47 +1052,58 @@ function ServiceEditorModal({
                               });
                             }}
                           >
-                            Add length option
+                            Add length
                           </button>
                         </div>
                       ) : null}
                     </div>
                   ) : null}
-                </div>
+                </article>
               );
             })}
+            </div>
             {formatError ? (
               <p className="field-error" role="alert">
                 {formatError}
               </p>
             ) : null}
-          </fieldset>
+          </section>
 
-          <label className="field">
-            <span className="field-label">About</span>
-            <textarea
-              className="input seller-textarea"
-              rows={3}
-              value={service.details.about}
-              onChange={(event) =>
-                setService({
-                  ...service,
-                  details: { ...service.details, about: event.target.value },
-                })
-              }
-              placeholder="Describe the experience for fans"
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">What&apos;s included (one per line)</span>
-            <textarea
-              className="input seller-textarea"
-              rows={4}
-              value={onOfferText}
-              onChange={(event) => setOnOfferText(event.target.value)}
-              placeholder={"Personalized video message\nDelivered by your chosen date"}
-            />
-          </label>
+          <FieldWithTip
+            label="About"
+            tip="The longer description fans read on the offering page."
+          >
+            {(id) => (
+              <textarea
+                id={id}
+                className="input seller-textarea"
+                rows={3}
+                value={service.details.about}
+                onChange={(event) =>
+                  setService({
+                    ...service,
+                    details: { ...service.details, about: event.target.value },
+                  })
+                }
+                placeholder="Describe the experience for fans"
+              />
+            )}
+          </FieldWithTip>
+          <FieldWithTip
+            label="What's included (one per line)"
+            tip="Each line becomes a bullet in What's on offer. Put one item on each line."
+          >
+            {(id) => (
+              <textarea
+                id={id}
+                className="input seller-textarea"
+                rows={4}
+                value={onOfferText}
+                onChange={(event) => setOnOfferText(event.target.value)}
+                placeholder={"Personalized video message\nDelivered by your chosen date"}
+              />
+            )}
+          </FieldWithTip>
           <div className="seller-form-actions">
             <button type="button" className="btn btn--secondary" onClick={onClose} disabled={saving}>
               Cancel
@@ -1154,5 +1115,246 @@ function ServiceEditorModal({
         </form>
       </div>
     </div>
+  );
+}
+
+export function SellerOfferingEditView({
+  categoryId,
+  serviceId,
+  initialConfig,
+}: {
+  categoryId: string;
+  serviceId: string;
+  initialConfig: SellerServiceRequestsConfig;
+}) {
+  const router = useRouter();
+  const paths = useSellerToolPaths();
+  const category =
+    initialConfig.content.categories.find((item) => item.id === categoryId) ?? null;
+  const offering = category?.services.find((item) => item.id === serviceId) ?? null;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const backHref = `${paths.category(categoryId)}?tab=offerings`;
+
+  async function saveOffering(service: RequestService) {
+    if (!category) return;
+    setSaving(true);
+    setError("");
+
+    const nextCategories = initialConfig.content.categories.map((item) => {
+      if (item.id !== categoryId) return item;
+      return {
+        ...item,
+        services: item.services.map((entry) => (entry.id === service.id ? service : entry)),
+      };
+    });
+    const nextContent: CreatorRequestsContent = {
+      ...initialConfig.content,
+      categories: nextCategories,
+      startingRange: recomputeStartingRange({
+        ...initialConfig.content,
+        categories: nextCategories,
+      }),
+    };
+
+    try {
+      const response = await fetch("/api/seller/service-requests", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enabled: initialConfig.enabled,
+          content: nextContent,
+          autoStartingRange: true,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(data?.error ?? "Unable to save this offering.");
+        return;
+      }
+      router.push(backHref);
+      router.refresh();
+    } catch {
+      setError("Unable to save this offering.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!category || !offering) {
+    return (
+      <section className="seller-panel">
+        <div className="seller-empty">
+          <strong>Offering not found</strong>
+          <p>This offering may have been removed.</p>
+          <Link href={backHref} className="btn btn--secondary btn--sm">
+            Back to offerings
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="seller-panel" aria-labelledby="seller-offering-edit-title">
+      <header className="seller-panel__head">
+        <p className="seller-panel__eyebrow">
+          <Link href={backHref}>← Back to offerings</Link>
+        </p>
+        <h1 className="seller-panel__title" id="seller-offering-edit-title">
+          {offering.label.trim() || "Edit offering"}
+        </h1>
+        <p className="seller-panel__subtitle">
+          Update what fans see when they book this offering in {category.title.trim() || "this category"}.
+        </p>
+      </header>
+
+      {error ? (
+        <p className="seller-banner seller-banner--error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      <ServiceEditorModal
+        presentation="page"
+        service={offering}
+        isNew={false}
+        saving={saving}
+        onClose={() => router.push(backHref)}
+        onSave={saveOffering}
+      />
+    </section>
+  );
+}
+
+export function SellerOfferingCreateView({
+  categoryId,
+  initialConfig,
+}: {
+  categoryId: string;
+  initialConfig: SellerServiceRequestsConfig;
+}) {
+  const router = useRouter();
+  const paths = useSellerToolPaths();
+  const category =
+    initialConfig.content.categories.find((item) => item.id === categoryId) ?? null;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [draft] = useState(() => {
+    const used = new Set(
+      initialConfig.content.categories.flatMap((item) => item.services.map((service) => service.id)),
+    );
+    return { ...createEmptyService("offering", used), label: "" };
+  });
+  const backHref = `${paths.category(categoryId)}?tab=offerings`;
+
+  async function saveOffering(service: RequestService) {
+    if (!category) return;
+    if (!categoryHasRequiredImage(category)) {
+      setError("Add a category background image before adding offerings.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+
+    const used = new Set(
+      initialConfig.content.categories.flatMap((item) => item.services.map((entry) => entry.id)),
+    );
+    const nextService = {
+      ...service,
+      id: slugifyServiceId(service.label, used),
+      published: service.published === true,
+    };
+    const nextCategories = initialConfig.content.categories.map((item) => {
+      if (item.id !== categoryId) return item;
+      return { ...item, services: [...item.services, nextService] };
+    });
+    const nextContent: CreatorRequestsContent = {
+      ...initialConfig.content,
+      categories: nextCategories,
+      startingRange: recomputeStartingRange({
+        ...initialConfig.content,
+        categories: nextCategories,
+      }),
+    };
+
+    try {
+      const response = await fetch("/api/seller/service-requests", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enabled: initialConfig.enabled,
+          content: nextContent,
+          autoStartingRange: true,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setError(data?.error ?? "Unable to add this offering.");
+        return;
+      }
+      router.push(backHref);
+      router.refresh();
+    } catch {
+      setError("Unable to add this offering.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!category) {
+    return (
+      <section className="seller-panel">
+        <div className="seller-empty">
+          <strong>Category not found</strong>
+          <p>This category may have been removed.</p>
+          <Link href={paths.serviceRequestsOfferings} className="btn btn--secondary btn--sm">
+            Back to offerings
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="seller-panel" aria-labelledby="seller-offering-new-title">
+      <header className="seller-panel__head">
+        <p className="seller-panel__eyebrow">
+          <Link href={backHref}>← Back to offerings</Link>
+        </p>
+        <h1 className="seller-panel__title" id="seller-offering-new-title">
+          Add offering
+        </h1>
+        <p className="seller-panel__subtitle">
+          Create a bookable service in {category.title.trim() || "this category"}. Leave publish off
+          to keep it as a draft.
+        </p>
+      </header>
+
+      {error ? (
+        <p className="seller-banner seller-banner--error" role="alert">
+          {error}
+        </p>
+      ) : null}
+
+      {!categoryHasRequiredImage(category) ? (
+        <div className="seller-empty">
+          <strong>Category image required</strong>
+          <p>Add a background image on the category page before you add an offering.</p>
+          <Link href={paths.category(categoryId)} className="btn btn--secondary btn--sm">
+            Back to category
+          </Link>
+        </div>
+      ) : (
+        <ServiceEditorModal
+          presentation="page"
+          service={draft}
+          isNew
+          saving={saving}
+          onClose={() => router.push(backHref)}
+          onSave={saveOffering}
+        />
+      )}
+    </section>
   );
 }

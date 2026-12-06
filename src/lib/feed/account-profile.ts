@@ -22,6 +22,7 @@ import { isChosenPassword } from "@/lib/feed/profile-completion";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { calculateAge } from "@/lib/utils/age";
+import { hasLinkedChildren } from "@/lib/guardian/family-circle-access";
 import { getMinorGuardianSummary, type MinorGuardianSummary } from "@/lib/guardian/minor-guardian-profile";
 
 export type AccountSocialPerson = {
@@ -333,7 +334,9 @@ export async function getAccountProfile(): Promise<AccountProfile | null> {
     identityVerified:
       refreshedUser.guardianIdentityStatus === "accepted" ||
       refreshedUser.guardianIdentityStatus === "submitted",
-    familyCircleEnabled: refreshedUser.familyCircleEnabledAt != null,
+    familyCircleEnabled:
+      refreshedUser.accountType !== AccountType.MINOR &&
+      (refreshedUser.familyCircleEnabledAt != null || (await hasLinkedChildren(refreshedUser.id))),
     dateOfBirth,
     age,
     country: refreshedUser.country,
