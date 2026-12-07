@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import ComposerImageEditor from "@/components/feed/account/ComposerImageEditor";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 
 type SellerPublicProfileCustomiseViewProps = {
   displayName: string;
   slug: string;
   coverUrl: string | null;
+  readOnly?: boolean;
 };
 
 export function SellerPublicProfileCustomiseView({
   displayName,
   slug,
   coverUrl: initialCoverUrl,
+  readOnly = false,
 }: SellerPublicProfileCustomiseViewProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -56,6 +59,10 @@ export function SellerPublicProfileCustomiseView({
   }
 
   async function saveCover(file: File) {
+    if (readOnly) {
+      setError("Your subscription has expired. Reactivate to change your banner.");
+      return;
+    }
     const body = new FormData();
     body.append("file", file);
     const response = await fetch("/api/seller/profile/cover", { method: "POST", body });
@@ -84,6 +91,10 @@ export function SellerPublicProfileCustomiseView({
   }
 
   async function confirmRemoveCover() {
+    if (readOnly) {
+      setError("Your subscription has expired. Reactivate to change your banner.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -122,6 +133,8 @@ export function SellerPublicProfileCustomiseView({
         </p>
       </header>
 
+      {readOnly ? <SellerExpiredNotice /> : null}
+
       <section className="seller-cover-editor" aria-label="Profile banner">
         <div className={`seller-cover-editor__preview${coverUrl ? "" : " is-empty"}`}>
           {coverUrl ? (
@@ -133,15 +146,17 @@ export function SellerPublicProfileCustomiseView({
         </div>
 
         <div className="seller-cover-editor__actions">
-          <button
-            type="button"
-            className="btn btn--primary btn--sm"
-            onClick={openPicker}
-            disabled={busy}
-          >
-            {coverUrl ? "Change banner" : "Upload banner"}
-          </button>
-          {coverUrl ? (
+          {readOnly ? null : (
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={openPicker}
+              disabled={busy}
+            >
+              {coverUrl ? "Change banner" : "Upload banner"}
+            </button>
+          )}
+          {!readOnly && coverUrl ? (
             <button
               type="button"
               className="btn btn--secondary btn--sm"

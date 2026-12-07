@@ -106,7 +106,11 @@ export function SellerMembershipCheckoutView({
       // Brief pause so the mock checkout feels like a payment processor.
       await new Promise((resolve) => window.setTimeout(resolve, 700));
 
-      const response = await fetch("/api/seller/membership", { method: "POST" });
+      const response = await fetch("/api/seller/membership", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ interval }),
+      });
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
         redirectTo?: string;

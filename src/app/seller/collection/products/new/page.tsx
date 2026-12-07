@@ -10,6 +10,9 @@ export default async function SellerProductCreatePage() {
   if (!identity) {
     redirect("/seller");
   }
+  if (!identity.canManage) {
+    redirect("/seller/collection");
+  }
 
   const config = await getSellerCollectionForUser(
     identity.userId,

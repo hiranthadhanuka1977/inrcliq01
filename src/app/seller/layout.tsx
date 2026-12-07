@@ -23,7 +23,8 @@ export default async function SellerLayout({
   ]);
   const firstName =
     navProfile.firstName || identity?.displayName?.split(" ")[0] || null;
-  const verified = Boolean(identity?.verified);
+  const sellerTools = Boolean(identity?.sellerTools);
+  const verified = identity ? identity.verified : navProfile.verified;
 
   return (
     <FeedSessionProvider
@@ -31,15 +32,15 @@ export default async function SellerLayout({
       firstName={firstName}
       avatarUrl={navProfile.avatarUrl}
       avatarColor={navProfile.avatarColor}
-      verified={verified || navProfile.verified}
+      verified={verified}
       isGuardian={navProfile.isGuardian}
       showFamilyCircleNav={navProfile.showFamilyCircleNav}
       profileHref={navProfile.profileHref}
     >
       <div className="seller-path-shell feed-path-shell">
         <SellerHeader />
-        <div className={`seller-shell${verified ? "" : " seller-shell--marketing"}`}>
-          {verified ? (
+        <div className={`seller-shell${sellerTools ? "" : " seller-shell--marketing"}`}>
+          {sellerTools ? (
             <SellerNav hasSpecialRequests={Boolean(identity?.hasSpecialRequests)} />
           ) : null}
           <div className="seller-content">{children}</div>

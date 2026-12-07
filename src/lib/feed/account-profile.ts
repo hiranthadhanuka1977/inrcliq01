@@ -18,6 +18,7 @@ import {
   listInboundFollowersForUser,
 } from "@/lib/feed/follow-service";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
+import { expireCancelledMembership } from "@/lib/seller/membership";
 import { isChosenPassword } from "@/lib/feed/profile-completion";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
@@ -196,6 +197,8 @@ export async function getAccountProfile(): Promise<AccountProfile | null> {
     lastName: refreshedUser.lastName,
   });
   const avatarInitial = (firstName || refreshedUser.email || "Y").charAt(0).toUpperCase();
+
+  await expireCancelledMembership(refreshedUser.id);
 
   const [profileRow, creatorRow] = await Promise.all([
     prisma.userProfile.findUnique({

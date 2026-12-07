@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { requireSellerSpecialRequestsIdentity } from "@/lib/seller/identity";
+import {
+  requireSellerSpecialRequestsIdentity,
+  SELLER_MANAGEMENT_LOCKED_MESSAGE,
+} from "@/lib/seller/identity";
 import {
   findCreatorIdForSeller,
   listUnavailableDateKeys,
@@ -46,9 +49,13 @@ export async function PUT(request: Request) {
   }
 
   const identity = await requireSellerSpecialRequestsIdentity();
-  if (!identity) {
+  if (!identity?.canManage) {
     return NextResponse.json(
-      { error: "Special Requests are not enabled for this account." },
+      {
+        error: identity
+          ? SELLER_MANAGEMENT_LOCKED_MESSAGE
+          : "Special Requests are not enabled for this account.",
+      },
       { status: 403 },
     );
   }

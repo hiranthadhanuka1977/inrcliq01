@@ -1,3 +1,4 @@
+import "@/styles/feed/image-editor.css";
 import { redirect } from "next/navigation";
 import { SellerPublicProfileCustomiseView } from "@/components/seller/SellerPublicProfileCustomiseView";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +12,7 @@ export const metadata = {
 
 export default async function SellerPublicProfileSettingsPage() {
   const identity = await getSellerIdentity();
-  if (!identity?.verified) {
+  if (!identity?.sellerTools) {
     redirect("/seller");
   }
 
@@ -33,6 +34,7 @@ export default async function SellerPublicProfileSettingsPage() {
       displayName={identity.displayName}
       slug={identity.slug}
       coverUrl={coverUrl}
+      readOnly={!identity.canManage}
     />
   );
 }

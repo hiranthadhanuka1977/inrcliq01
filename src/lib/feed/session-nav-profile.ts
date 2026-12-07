@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/session";
 import { resolveUserDisplayName, resolveUserFirstName } from "@/lib/auth/display-name";
 import { ensureGuardianUserNames } from "@/lib/auth/guardian-user-names";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
+import { expireCancelledMembership } from "@/lib/seller/membership";
 
 export type SessionNavProfile = {
   userId: string | null;
@@ -48,6 +49,7 @@ export async function getSessionNavProfile(): Promise<SessionNavProfile> {
   }
 
   await ensureGuardianUserNames(user.id, user.email);
+  await expireCancelledMembership(user.id);
 
   const refreshedUser = user.firstName?.trim()
     ? user

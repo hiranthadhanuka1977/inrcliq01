@@ -6,6 +6,7 @@ import { getFamilyCenterDashboardExtras } from "@/lib/guardian/family-center-das
 import { hasUnreadFamilyActivity } from "@/lib/guardian/family-center-static";
 import { requireFamilyCenterSession } from "@/lib/guardian/require-family-center";
 import { getSessionNavProfile } from "@/lib/feed/session-nav-profile";
+import "@/styles/feed/image-editor.css";
 import "@/styles/feed/account-profile.css";
 import "@/styles/feed/family-center.css";
 import "@/styles/family-center-portal.css";

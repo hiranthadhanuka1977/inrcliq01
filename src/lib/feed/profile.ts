@@ -6,6 +6,7 @@ import { getCollectionPreviewProducts } from "@/lib/seller/collection-helpers";
 import { countFollowedCreatorsForUser, isFollowingCreator } from "@/lib/feed/follow-service";
 import { countActiveSubscribers, getSubscriptionForUser } from "@/lib/feed/subscription-service";
 import { prisma } from "@/lib/prisma";
+import { expireCancelledMembership } from "@/lib/seller/membership";
 import { resolveSpecialRequestsAvailable, resolveSpecialRequestsEnabled } from "@/lib/seller/service-requests-store";
 import { getSessionUser } from "@/lib/session";
 import { readFeedAudios } from "@/lib/feed/read-audios";
@@ -257,6 +258,10 @@ async function getDbUserProfile(slugOrHandle: string): Promise<DbUserProfile | n
   });
 
   if (!row) return null;
+
+  if (await expireCancelledMembership(row.userId)) {
+    row.verified = false;
+  }
 
   const slug = row.slug?.trim();
   if (slug) return row;

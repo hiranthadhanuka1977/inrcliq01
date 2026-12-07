@@ -2,7 +2,10 @@ import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { requireSellerCollectionIdentity } from "@/lib/seller/identity";
+import {
+  requireSellerCollectionIdentity,
+  SELLER_MANAGEMENT_LOCKED_MESSAGE,
+} from "@/lib/seller/identity";
 import { storeUploadedFile } from "@/lib/uploads/store-upload";
 
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -48,6 +51,9 @@ export async function POST(request: Request) {
   const identity = await requireSellerCollectionIdentity();
   if (!identity || identity.userId !== user.id) {
     return NextResponse.json({ error: "Verified seller access required." }, { status: 403 });
+  }
+  if (!identity.canManage) {
+    return NextResponse.json({ error: SELLER_MANAGEMENT_LOCKED_MESSAGE }, { status: 403 });
   }
 
   try {
@@ -96,6 +102,9 @@ export async function DELETE() {
   const identity = await requireSellerCollectionIdentity();
   if (!identity || identity.userId !== user.id) {
     return NextResponse.json({ error: "Verified seller access required." }, { status: 403 });
+  }
+  if (!identity.canManage) {
+    return NextResponse.json({ error: SELLER_MANAGEMENT_LOCKED_MESSAGE }, { status: 403 });
   }
 
   try {

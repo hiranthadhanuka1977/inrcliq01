@@ -32,6 +32,7 @@ export default async function SellerOfferingEditPage({ params }: PageProps) {
       categoryId={categoryId}
       serviceId={serviceId}
       initialConfig={config}
+      managementLocked={!identity.canManage}
     />
   );
 }

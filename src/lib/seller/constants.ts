@@ -14,12 +14,39 @@ export const VERIFIED_MEMBERSHIP_PERIOD_LABEL = "month";
 
 export type MembershipInterval = "month" | "year";
 
+/** Required reasons collected before a Verified Seller Tools cancellation. */
+export const MEMBERSHIP_CANCEL_REASONS = [
+  { id: "too_expensive", label: "It's too expensive" },
+  { id: "not_using", label: "I'm not using Seller Tools" },
+  { id: "short_time", label: "I only needed it for a short time" },
+  { id: "missing_feature", label: "A feature I need is missing" },
+  { id: "switching", label: "I'm switching to something else" },
+  { id: "other", label: "Another reason" },
+] as const;
+
+export type MembershipCancelReasonId = (typeof MEMBERSHIP_CANCEL_REASONS)[number]["id"];
+
+export function parseMembershipCancelReason(
+  value: unknown,
+): MembershipCancelReasonId | null {
+  if (typeof value !== "string") return null;
+  const match = MEMBERSHIP_CANCEL_REASONS.find((reason) => reason.id === value);
+  return match ? match.id : null;
+}
+
 export function formatMembershipMoney(cents: number) {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
 export function parseMembershipInterval(value: string | undefined): MembershipInterval {
   return value === "year" ? "year" : "month";
+}
+
+export function addMembershipPeriod(from: Date, interval: MembershipInterval) {
+  const end = new Date(from);
+  if (interval === "year") end.setFullYear(end.getFullYear() + 1);
+  else end.setMonth(end.getMonth() + 1);
+  return end;
 }
 
 export function membershipQuote(interval: MembershipInterval) {

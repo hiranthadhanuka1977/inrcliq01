@@ -15,6 +15,9 @@ export default async function SellerOfferingCreatePage({ params }: PageProps) {
   if (!identity) {
     redirect("/seller");
   }
+  if (!identity.canManage) {
+    redirect(`/seller/service-requests/categories/${categoryId}?tab=offerings`);
+  }
 
   const config = await getSellerServiceRequestsConfigForUser(identity.userId);
   if (!config) notFound();

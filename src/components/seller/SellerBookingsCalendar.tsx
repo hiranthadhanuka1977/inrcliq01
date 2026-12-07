@@ -52,11 +52,13 @@ function bookingDetailsHref(booking: SettingsBookingRow) {
 type SellerBookingsCalendarProps = {
   bookings: SettingsBookingRow[];
   initialUnavailableDates?: string[];
+  readOnly?: boolean;
 };
 
 export function SellerBookingsCalendar({
   bookings,
   initialUnavailableDates = [],
+  readOnly = false,
 }: SellerBookingsCalendarProps) {
   const mainOrigin = useSellerMainOrigin();
   const now = new Date();
@@ -274,7 +276,7 @@ export function SellerBookingsCalendar({
   }
 
   async function saveAvailability(dates: string[], unavailable: boolean) {
-    if (dates.length === 0) return;
+    if (readOnly || dates.length === 0) return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -330,6 +332,7 @@ export function SellerBookingsCalendar({
               : ""}
           </p>
         </div>
+        {readOnly ? null : (
         <div
           className="seller-context-menu seller-calendar__manage"
           ref={menuRef}
@@ -374,6 +377,7 @@ export function SellerBookingsCalendar({
             </div>
           ) : null}
         </div>
+        )}
       </div>
 
       {error ? (

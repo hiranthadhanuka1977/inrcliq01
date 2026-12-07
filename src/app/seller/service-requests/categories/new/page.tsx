@@ -10,6 +10,9 @@ export default async function SellerCategoryCreatePage() {
   if (!identity) {
     redirect("/seller");
   }
+  if (!identity.canManage) {
+    redirect("/seller/service-requests?tab=offerings");
+  }
 
   const config = await getSellerServiceRequestsConfigForUser(identity.userId);
   if (!config) notFound();

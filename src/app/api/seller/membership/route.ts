@@ -3,12 +3,14 @@ import { revalidatePath } from "next/cache";
 import { requireSessionUser } from "@/lib/api-helpers";
 import { activateVerifiedMembership } from "@/lib/seller/membership";
 
-export async function POST() {
+export async function POST(request: Request) {
   const { user, error } = await requireSessionUser();
   if (error) return error;
 
+  const body = (await request.json().catch(() => null)) as { interval?: string } | null;
+
   try {
-    const result = await activateVerifiedMembership(user.id);
+    const result = await activateVerifiedMembership(user.id, body?.interval);
     revalidatePath("/seller");
     revalidatePath("/feed/me");
     if (result.slug) {

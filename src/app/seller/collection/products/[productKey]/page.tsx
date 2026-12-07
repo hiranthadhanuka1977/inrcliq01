@@ -26,5 +26,11 @@ export default async function SellerProductManagePage({ params }: PageProps) {
     notFound();
   }
 
-  return <SellerProductManageView productKey={productKey} initialConfig={config} />;
+  return (
+    <SellerProductManageView
+      productKey={productKey}
+      initialConfig={config}
+      managementLocked={!identity.canManage}
+    />
+  );
 }

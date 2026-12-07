@@ -31,6 +31,7 @@ export default async function SellerCategoryManagePage({ params, searchParams }:
       categoryId={categoryId}
       initialConfig={config}
       initialTab={tab === "offerings" ? "offerings" : "details"}
+      managementLocked={!identity.canManage}
     />
   );
 }

@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { BIO_MAX_LENGTH } from "@/lib/seller/profile-bio";
 
 type SellerPublicBioViewProps = {
   displayName: string;
   slug: string;
   bio: string;
+  readOnly?: boolean;
 };
 
 export function SellerPublicBioView({
   displayName,
   slug,
   bio: initialBio,
+  readOnly = false,
 }: SellerPublicBioViewProps) {
   const router = useRouter();
   const [bio, setBio] = useState(initialBio);
@@ -28,6 +31,10 @@ export function SellerPublicBioView({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (readOnly) {
+      setError("Your subscription has expired. Reactivate to change your short bio.");
+      return;
+    }
     setBusy(true);
     setError("");
     setMessage("");
@@ -71,6 +78,8 @@ export function SellerPublicBioView({
         </p>
       </header>
 
+      {readOnly ? <SellerExpiredNotice /> : null}
+
       <form className="seller-bio-editor" onSubmit={(event) => void handleSubmit(event)}>
         <label className="field">
           <span className="field__label">Bio</span>
@@ -85,7 +94,7 @@ export function SellerPublicBioView({
             rows={5}
             maxLength={BIO_MAX_LENGTH}
             placeholder="Tell fans who you are and what they will find on your profile."
-            disabled={busy}
+            disabled={busy || readOnly}
           />
         </label>
 
@@ -105,7 +114,7 @@ export function SellerPublicBioView({
         ) : null}
 
         <div className="seller-form-actions">
-          <button type="submit" className="btn btn--primary" disabled={busy}>
+          <button type="submit" className="btn btn--primary" disabled={busy || readOnly}>
             {busy ? "Saving…" : "Save bio"}
           </button>
           <Link href={profileHref} className="btn btn--secondary">

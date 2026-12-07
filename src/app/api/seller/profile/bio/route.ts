@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireSellerCollectionIdentity } from "@/lib/seller/identity";
+import {
+  requireSellerCollectionIdentity,
+  SELLER_MANAGEMENT_LOCKED_MESSAGE,
+} from "@/lib/seller/identity";
 import { BIO_MAX_LENGTH, normalizeSellerBio } from "@/lib/seller/profile-bio";
 import { getSessionUser } from "@/lib/session";
 
@@ -37,6 +40,9 @@ export async function POST(request: Request) {
   const identity = await requireSellerCollectionIdentity();
   if (!identity || identity.userId !== user.id) {
     return NextResponse.json({ error: "Verified seller access required." }, { status: 403 });
+  }
+  if (!identity.canManage) {
+    return NextResponse.json({ error: SELLER_MANAGEMENT_LOCKED_MESSAGE }, { status: 403 });
   }
 
   try {

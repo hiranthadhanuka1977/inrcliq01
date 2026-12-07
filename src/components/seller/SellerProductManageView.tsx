@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { SellerProductForm } from "@/components/seller/SellerProductForm";
 import { useSellerToolPaths } from "@/components/seller/SellerToolPaths";
 import {
@@ -154,11 +155,13 @@ function SellerProductView({ product }: { product: CollectionProduct }) {
 type SellerProductManageViewProps = {
   productKey: string;
   initialConfig: SellerCollectionConfig;
+  managementLocked?: boolean;
 };
 
 export function SellerProductManageView({
   productKey,
   initialConfig,
+  managementLocked = false,
 }: SellerProductManageViewProps) {
   const router = useRouter();
   const paths = useSellerToolPaths();
@@ -210,6 +213,10 @@ export function SellerProductManageView({
     nextProducts: CollectionProduct[],
     options?: { successMessage?: string; redirectOnDelete?: boolean },
   ) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to change this product.");
+      return;
+    }
     setSaving(true);
     setError("");
     setMessage("");
@@ -336,6 +343,7 @@ export function SellerProductManageView({
               {readiness.label}
             </span>
           ) : null}
+          {managementLocked ? null : (
           <div className="seller-context-menu" ref={menuRef}>
             <button
               type="button"
@@ -402,8 +410,11 @@ export function SellerProductManageView({
               </div>
             ) : null}
           </div>
+          )}
         </div>
       </div>
+
+      {managementLocked ? <SellerExpiredNotice /> : null}
 
       <div className="seller-tabs" role="tablist" aria-label="Product sections">
         {(
@@ -444,10 +455,10 @@ export function SellerProductManageView({
           product={product}
           onChange={updateProduct}
           onError={setError}
-          disabled={saving}
+          disabled={saving || managementLocked}
         />
         <div className="seller-form-actions">
-          <button type="submit" className="btn btn--primary" disabled={saving}>
+          <button type="submit" className="btn btn--primary" disabled={saving || managementLocked}>
             {saving ? "Saving…" : "Save product"}
           </button>
         </div>

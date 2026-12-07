@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { HelpTip } from "@/components/seller/HelpTip";
@@ -91,12 +92,14 @@ type SellerCategoryManageViewProps = {
   categoryId: string;
   initialConfig: SellerServiceRequestsConfig;
   initialTab?: "details" | "offerings";
+  managementLocked?: boolean;
 };
 
 export function SellerCategoryManageView({
   categoryId,
   initialConfig,
   initialTab = "details",
+  managementLocked = false,
 }: SellerCategoryManageViewProps) {
   const router = useRouter();
   const paths = useSellerToolPaths();
@@ -145,6 +148,10 @@ export function SellerCategoryManageView({
   }, [menuOpen]);
 
   async function saveConfig(nextEnabled: boolean, nextContent: CreatorRequestsContent) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to change this category.");
+      return false;
+    }
     setSaving(true);
     setError("");
     setMessage("");
@@ -209,6 +216,10 @@ export function SellerCategoryManageView({
   }
 
   async function removeService(serviceId: string) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to change offerings.");
+      return;
+    }
     const confirmed = window.confirm("Remove this offering from your public catalog?");
     if (!confirmed) return;
 
@@ -294,6 +305,7 @@ export function SellerCategoryManageView({
           </p>
         </div>
         <div className="seller-requests-head__actions">
+          {managementLocked ? null : (
           <div className="seller-context-menu" ref={menuRef}>
             <button
               type="button"
@@ -323,11 +335,14 @@ export function SellerCategoryManageView({
               </div>
             ) : null}
           </div>
+          )}
           <Link href={paths.serviceRequestsOfferings} className="btn btn--ghost btn--sm">
             Back to list
           </Link>
         </div>
       </div>
+
+      {managementLocked ? <SellerExpiredNotice /> : null}
 
       {error ? (
         <p className="seller-banner seller-banner--error" role="alert">
@@ -385,6 +400,7 @@ export function SellerCategoryManageView({
                   id={id}
                   className="input"
                   value={category.title}
+                  disabled={managementLocked}
                   onChange={(event) => updateCategory({ title: event.target.value })}
                   placeholder="Special occasion shout outs"
                 />
@@ -399,6 +415,7 @@ export function SellerCategoryManageView({
                   id={id}
                   className="input"
                   value={category.intent}
+                  disabled={managementLocked}
                   onChange={(event) => updateCategory({ intent: event.target.value })}
                   placeholder="Celebrate someone"
                 />
@@ -413,6 +430,7 @@ export function SellerCategoryManageView({
                   id={id}
                   className="select"
                   value={category.icon}
+                  disabled={managementLocked}
                   onChange={(event) =>
                     updateCategory({
                       icon: event.target.value as RequestCategory["icon"],
@@ -439,6 +457,7 @@ export function SellerCategoryManageView({
                 className="input seller-textarea"
                 rows={2}
                 value={category.blurb}
+                disabled={managementLocked}
                 onChange={(event) => updateCategory({ blurb: event.target.value })}
                 placeholder="A line that helps fans understand this category"
               />
@@ -452,7 +471,7 @@ export function SellerCategoryManageView({
             value={category.image}
             required
             aspect="square"
-            disabled={saving}
+            disabled={saving || managementLocked}
             onChange={(url) =>
               updateCategory({
                 image: url,
@@ -471,6 +490,7 @@ export function SellerCategoryManageView({
                 id={id}
                 className="input"
                 value={category.imageAlt}
+                disabled={managementLocked}
                 onChange={(event) => updateCategory({ imageAlt: event.target.value })}
                 placeholder="Describe the image for accessibility"
               />
@@ -481,6 +501,7 @@ export function SellerCategoryManageView({
             <input
               type="checkbox"
               checked={Boolean(category.popular)}
+              disabled={managementLocked}
               onChange={(event) => updateCategory({ popular: event.target.checked })}
             />
             <span className="seller-toggle__label-row">
@@ -506,7 +527,7 @@ export function SellerCategoryManageView({
               <input
                 type="checkbox"
                 checked={Boolean(category.instantBooking)}
-                disabled={saving}
+                disabled={saving || managementLocked}
                 onChange={(event) => updateCategory({ instantBooking: event.target.checked })}
                 aria-labelledby="instant-booking-label"
               />
@@ -521,7 +542,7 @@ export function SellerCategoryManageView({
               type="button"
               className="btn btn--primary btn--sm"
               onClick={() => void saveCategoryDetails()}
-              disabled={saving}
+              disabled={saving || managementLocked}
             >
               {saving ? "Saving…" : "Save category details"}
             </button>
@@ -538,7 +559,7 @@ export function SellerCategoryManageView({
                 Add and edit open their own pages. Removing an offering saves immediately.
               </p>
             </div>
-            {canAddOffering ? (
+            {managementLocked ? null : canAddOffering ? (
               <Link href={paths.offeringNew(categoryId)} className="btn btn--primary btn--sm">
                 Add offering
               </Link>
@@ -564,7 +585,7 @@ export function SellerCategoryManageView({
             <div className="seller-empty seller-empty--inset">
               <strong>No offerings yet</strong>
               <p>Add the first bookable service fans can choose in this category.</p>
-              {canAddOffering ? (
+              {managementLocked ? null : canAddOffering ? (
                 <Link href={paths.offeringNew(categoryId)} className="btn btn--secondary btn--sm">
                   Add offering
                 </Link>
@@ -608,8 +629,9 @@ export function SellerCategoryManageView({
                         href={paths.offering(categoryId, service.id)}
                         className="btn btn--secondary btn--sm"
                       >
-                        Edit
+                        {managementLocked ? "View" : "Edit"}
                       </Link>
+                      {managementLocked ? null : (
                       <button
                         type="button"
                         className="btn btn--ghost btn--sm seller-btn-danger"
@@ -618,6 +640,7 @@ export function SellerCategoryManageView({
                       >
                         Remove
                       </button>
+                      )}
                     </div>
                   </li>
                 );
@@ -684,6 +707,7 @@ function ServiceEditorModal({
   onClose,
   onSave,
   presentation = "modal",
+  readOnly = false,
 }: {
   service: RequestService;
   isNew: boolean;
@@ -691,6 +715,7 @@ function ServiceEditorModal({
   onClose: () => void;
   onSave: (service: RequestService) => void | Promise<void>;
   presentation?: "modal" | "page";
+  readOnly?: boolean;
 }) {
   const [service, setService] = useState<RequestService>(() => ({
     ...initial,
@@ -1108,7 +1133,7 @@ function ServiceEditorModal({
             <button type="button" className="btn btn--secondary" onClick={onClose} disabled={saving}>
               Cancel
             </button>
-            <button type="submit" className="btn btn--primary" disabled={saving}>
+            <button type="submit" className="btn btn--primary" disabled={saving || readOnly}>
               {saving ? "Saving…" : isNew ? "Add offering" : "Save offering"}
             </button>
           </div>
@@ -1122,10 +1147,12 @@ export function SellerOfferingEditView({
   categoryId,
   serviceId,
   initialConfig,
+  managementLocked = false,
 }: {
   categoryId: string;
   serviceId: string;
   initialConfig: SellerServiceRequestsConfig;
+  managementLocked?: boolean;
 }) {
   const router = useRouter();
   const paths = useSellerToolPaths();
@@ -1137,7 +1164,12 @@ export function SellerOfferingEditView({
   const backHref = `${paths.category(categoryId)}?tab=offerings`;
 
   async function saveOffering(service: RequestService) {
-    if (!category) return;
+    if (!category || managementLocked) {
+      if (managementLocked) {
+        setError("Your subscription has expired. Reactivate to change this offering.");
+      }
+      return;
+    }
     setSaving(true);
     setError("");
 
@@ -1209,6 +1241,8 @@ export function SellerOfferingEditView({
         </p>
       </header>
 
+      {managementLocked ? <SellerExpiredNotice /> : null}
+
       {error ? (
         <p className="seller-banner seller-banner--error" role="alert">
           {error}
@@ -1217,6 +1251,7 @@ export function SellerOfferingEditView({
 
       <ServiceEditorModal
         presentation="page"
+        readOnly={managementLocked}
         service={offering}
         isNew={false}
         saving={saving}

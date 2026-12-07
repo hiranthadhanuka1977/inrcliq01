@@ -10,7 +10,7 @@ export const metadata = {
 
 export default async function SellerWalletPage() {
   const identity = await getSellerIdentity();
-  if (!identity?.verified) {
+  if (!identity?.sellerTools) {
     redirect("/seller");
   }
 

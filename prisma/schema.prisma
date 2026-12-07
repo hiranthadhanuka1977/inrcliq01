@@ -192,6 +192,7 @@ model User {
   emailChangeReauthCodes         EmailChangeReauthCode[]
   passwordChangeCodes            PasswordChangeCode[]
   specialRequestCatalog          SpecialRequestCatalog?
+  verifiedMembership             VerifiedMembership?
   studioShows                    StudioShow[]
   studioProjects                 StudioProject[]
   studioSessions                 StudioSession[]
@@ -441,6 +442,27 @@ model UserProfile {
 
   @@index([verified])
   @@index([slug])
+}
+
+/// Verified membership purchased from Seller Tools. Demo checkout: no card is charged.
+model VerifiedMembership {
+  id               String    @id @default(cuid())
+  userId           String    @unique
+  /// month | year
+  interval         String
+  /// active | cancelled. Cancelled keeps access until currentPeriodEnd.
+  status           String    @default("active")
+  amountCents      Int
+  monthlyCents     Int
+  startedAt        DateTime  @default(now())
+  currentPeriodEnd DateTime
+  cancelledAt      DateTime?
+  /// Why the seller cancelled. Access continues until currentPeriodEnd.
+  cancelReason     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 /// Seller-owned Special Requests catalog (offerings fans can book).

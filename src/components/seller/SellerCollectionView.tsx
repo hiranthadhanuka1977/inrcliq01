@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { useSellerToolPaths } from "@/components/seller/SellerToolPaths";
 import {
   getProductReadiness,
@@ -18,6 +19,7 @@ type SellerCollectionViewProps = {
   initialConfig: SellerCollectionConfig;
   initialTab?: TabId;
   advancedHref?: string;
+  managementLocked?: boolean;
 };
 
 function parseInitialTab(value: TabId | undefined): TabId {
@@ -30,6 +32,7 @@ export function SellerCollectionView({
   initialConfig,
   initialTab,
   advancedHref,
+  managementLocked = false,
 }: SellerCollectionViewProps) {
   const paths = useSellerToolPaths();
   const [tab, setTab] = useState<TabId>(parseInitialTab(initialTab));
@@ -105,6 +108,10 @@ export function SellerCollectionView({
     next: SellerCollectionConfig,
     options?: { successMessage?: string },
   ) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to change your collection.");
+      return false;
+    }
     setSaving(true);
     setError("");
     setMessage("");
@@ -215,6 +222,8 @@ export function SellerCollectionView({
         ) : null}
       </div>
 
+      {managementLocked ? <SellerExpiredNotice /> : null}
+
       {needsSetupIntro ? (
         <div className="seller-sr-intro">
           <div className="seller-sr-intro__copy">
@@ -230,9 +239,11 @@ export function SellerCollectionView({
               <li>Keep the storefront hidden until your first product is ready</li>
             </ul>
             <div className="seller-sr-intro__actions">
-              <Link href={paths.productNew} className="btn btn--primary">
-                Add your first product
-              </Link>
+              {managementLocked ? null : (
+                <Link href={paths.productNew} className="btn btn--primary">
+                  Add your first product
+                </Link>
+              )}
               <button
                 type="button"
                 className="btn btn--secondary"
@@ -314,6 +325,7 @@ export function SellerCollectionView({
 
       {tab === "setup" ? (
         <form className="seller-requests-form" onSubmit={handleSaveSetup}>
+          <fieldset className="seller-requests-form__fields" disabled={managementLocked}>
           <div className="seller-toggle seller-toggle--switch">
             <span>
               <strong id="collection-profile-label">Show Collection on profile</strong>
@@ -321,11 +333,11 @@ export function SellerCollectionView({
                 Controls the collection strip and `/collection` storefront fans browse.
               </span>
             </span>
-            <label className={`toggle-switch${saving ? " is-disabled" : ""}`}>
+            <label className={`toggle-switch${saving || managementLocked ? " is-disabled" : ""}`}>
               <input
                 type="checkbox"
                 checked={Boolean(enabled)}
-                disabled={saving}
+                disabled={saving || managementLocked}
                 onChange={(event) => void handleEnabledToggle(event.target.checked)}
                 aria-labelledby="collection-profile-label"
               />
@@ -343,6 +355,7 @@ export function SellerCollectionView({
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder={`${slug} Collection`}
+                disabled={managementLocked}
               />
             </label>
             <label className="field">
@@ -352,15 +365,17 @@ export function SellerCollectionView({
                 value={subtitle}
                 onChange={(event) => setSubtitle(event.target.value)}
                 placeholder="Race-day gear and digital packs"
+                disabled={managementLocked}
               />
             </label>
           </div>
 
           <div className="seller-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={saving}>
+            <button type="submit" className="btn btn--primary" disabled={saving || managementLocked}>
               {saving ? "Saving…" : "Save setup"}
             </button>
           </div>
+          </fieldset>
         </form>
       ) : null}
 
@@ -392,9 +407,11 @@ export function SellerCollectionView({
                   </span>
                 </label>
               </div>
-              <Link href={paths.productNew} className="btn btn--secondary btn--sm">
-                Add product
-              </Link>
+              {managementLocked ? null : (
+                <Link href={paths.productNew} className="btn btn--secondary btn--sm">
+                  Add product
+                </Link>
+              )}
             </div>
           </div>
 
@@ -433,9 +450,11 @@ export function SellerCollectionView({
             <div className="seller-empty">
               <strong>No products yet</strong>
               <p>Add physical merch or digital downloads fans can buy from your profile.</p>
-              <Link href={paths.productNew} className="btn btn--primary btn--sm">
-                Add your first product
-              </Link>
+              {managementLocked ? null : (
+                <Link href={paths.productNew} className="btn btn--primary btn--sm">
+                  Add your first product
+                </Link>
+              )}
             </div>
           ) : visibleProducts.length === 0 ? (
             <div className="seller-empty">
@@ -526,9 +545,9 @@ export function SellerCollectionView({
                                 role="menuitem"
                                 onClick={() => setMenuProductId(null)}
                               >
-                                Manage
+                                {managementLocked ? "View" : "Manage"}
                               </Link>
-                              {isProductActive(product) ? (
+                              {managementLocked ? null : isProductActive(product) ? (
                                 <button
                                   type="button"
                                   className="seller-context-menu__item seller-context-menu__item--danger"

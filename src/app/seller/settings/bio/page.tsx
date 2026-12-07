@@ -11,7 +11,7 @@ export const metadata = {
 
 export default async function SellerPublicBioSettingsPage() {
   const identity = await getSellerIdentity();
-  if (!identity?.verified) {
+  if (!identity?.sellerTools) {
     redirect("/seller");
   }
 
@@ -29,6 +29,11 @@ export default async function SellerPublicBioSettingsPage() {
   const bio = profile?.bio?.trim() || creator?.bio?.trim() || "";
 
   return (
-    <SellerPublicBioView displayName={identity.displayName} slug={identity.slug} bio={bio} />
+    <SellerPublicBioView
+      displayName={identity.displayName}
+      slug={identity.slug}
+      bio={bio}
+      readOnly={!identity.canManage}
+    />
   );
 }

@@ -1,7 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { SPECIAL_REQUESTS_OWNER_SLUG } from "@/lib/seller/constants";
+import { expireCancelledMembership, resolveSellerAccess } from "@/lib/seller/membership";
 import { ensureSpecialRequestCatalogForUser } from "@/lib/seller/service-requests-store";
+
+export const SELLER_MANAGEMENT_LOCKED_MESSAGE =
+  "Your subscription has expired. Reactivate Seller Tools to make changes.";
 
 export type SellerIdentity = {
   userId: string;
@@ -9,7 +13,13 @@ export type SellerIdentity = {
   displayName: string;
   hasSpecialRequests: boolean;
   catalogId: string | null;
+  /** Public verified badge. False while a cancelled membership is expired. */
   verified: boolean;
+  /** Seller shell and left menu stay available after expiry. */
+  sellerTools: boolean;
+  /** False only when a cancelled membership has passed currentPeriodEnd. */
+  canManage: boolean;
+  membershipExpired: boolean;
 };
 
 /**
@@ -21,7 +31,9 @@ export async function getSellerIdentity(): Promise<SellerIdentity | null> {
   const user = await getSessionUser();
   if (!user) return null;
 
-  const [profile, creator, catalog] = await Promise.all([
+  await expireCancelledMembership(user.id);
+
+  const [profile, creator, catalog, membership] = await Promise.all([
     prisma.userProfile.findUnique({
       where: { userId: user.id },
       select: { slug: true, displayName: true, specialRequests: true, verified: true },
@@ -34,18 +46,26 @@ export async function getSellerIdentity(): Promise<SellerIdentity | null> {
       where: { userId: user.id },
       select: { id: true, enabled: true },
     }),
+    prisma.verifiedMembership.findUnique({
+      where: { userId: user.id },
+      select: { status: true, currentPeriodEnd: true },
+    }),
   ]);
 
   const slug = profile?.slug || creator?.slug || null;
   if (!slug) return null;
 
   const displayName = profile?.displayName || creator?.name || user.firstName || "Creator";
-  const verified = Boolean(profile?.verified) || Boolean(creator?.verified);
+  const access = resolveSellerAccess({
+    membership,
+    profileVerified: Boolean(profile?.verified),
+    creatorVerified: Boolean(creator?.verified),
+  });
 
   let catalogId = catalog?.id ?? null;
   let hasSpecialRequests = Boolean(catalog);
 
-  if (!hasSpecialRequests && verified) {
+  if (!hasSpecialRequests && access.canManage) {
     await ensureSpecialRequestCatalogForUser(user.id, { displayName });
     const refreshed = await prisma.specialRequestCatalog.findUnique({
       where: { userId: user.id },
@@ -61,20 +81,23 @@ export async function getSellerIdentity(): Promise<SellerIdentity | null> {
     displayName,
     hasSpecialRequests,
     catalogId,
-    verified,
+    verified: access.publicVerified,
+    sellerTools: access.sellerTools,
+    canManage: access.canManage,
+    membershipExpired: access.membershipExpired,
   };
 }
 
 export async function requireSellerSpecialRequestsIdentity(): Promise<SellerIdentity | null> {
   const identity = await getSellerIdentity();
-  if (!identity?.verified || !identity.hasSpecialRequests) return null;
+  if (!identity?.sellerTools || !identity.hasSpecialRequests) return null;
   return identity;
 }
 
-/** Verified creators with a linked profile/creator can manage Collection. */
+/** Sellers with Seller Tools access can open Collection, including after expiry. */
 export async function requireSellerCollectionIdentity(): Promise<SellerIdentity | null> {
   const identity = await getSellerIdentity();
-  if (!identity?.verified) return null;
+  if (!identity?.sellerTools) return null;
   return identity;
 }
 

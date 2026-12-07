@@ -5,7 +5,10 @@ import {
   isProductLive,
   type SellerCollectionConfig,
 } from "@/lib/seller/collection-helpers";
-import { requireSellerCollectionIdentity } from "@/lib/seller/identity";
+import {
+  requireSellerCollectionIdentity,
+  SELLER_MANAGEMENT_LOCKED_MESSAGE,
+} from "@/lib/seller/identity";
 import {
   getSellerCollectionForUser,
   writeSellerCollectionForUser,
@@ -81,8 +84,13 @@ export async function PUT(request: Request) {
   }
 
   const identity = await requireSellerCollectionIdentity();
-  if (!identity) {
-    return NextResponse.json({ error: "Seller profile not found." }, { status: 403 });
+  if (!identity?.canManage) {
+    return NextResponse.json(
+      {
+        error: identity ? SELLER_MANAGEMENT_LOCKED_MESSAGE : "Seller profile not found.",
+      },
+      { status: 403 },
+    );
   }
 
   try {

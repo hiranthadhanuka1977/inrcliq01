@@ -18,7 +18,7 @@ export default async function SellerDashboardPage() {
   const [user, identity] = await Promise.all([getSessionUser(), getSellerIdentity()]);
   const firstName = user?.firstName ?? identity?.displayName?.split(" ")[0] ?? null;
 
-  if (!identity?.verified) {
+  if (!identity?.sellerTools) {
     const followerCount = user?.id ? await countInboundFollowersForUser(user.id) : 0;
     return (
       <SellerVerifyMarketingView
@@ -51,6 +51,7 @@ export default async function SellerDashboardPage() {
   return (
     <SellerDashboard
       firstName={firstName}
+      membershipExpired={identity.membershipExpired}
       hasSpecialRequests={Boolean(identity.hasSpecialRequests)}
       collectionStarted={collectionStarted}
       serviceRequestsStarted={serviceRequestsStarted}

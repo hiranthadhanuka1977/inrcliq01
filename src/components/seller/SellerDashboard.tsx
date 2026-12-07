@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { MerchArt, ServicesArt, UnlockArt } from "@/components/seller/SellerIllustrations";
 import {
   formatCompactCount,
@@ -163,6 +164,7 @@ function ViewsChart({
 
 export function SellerDashboard({
   firstName,
+  membershipExpired = false,
   hasSpecialRequests = false,
   collectionStarted = false,
   serviceRequestsStarted = false,
@@ -170,6 +172,7 @@ export function SellerDashboard({
   serviceRequestsStats,
 }: {
   firstName?: string | null;
+  membershipExpired?: boolean;
   hasSpecialRequests?: boolean;
   collectionStarted?: boolean;
   serviceRequestsStarted?: boolean;
@@ -196,6 +199,8 @@ export function SellerDashboard({
               } from this portal.`}
         </p>
       </div>
+
+      {membershipExpired ? <SellerExpiredNotice /> : null}
 
       {showWelcome ? (
         <div className="seller-verify__hero">

@@ -23,7 +23,7 @@ export default async function SellerMembershipCheckoutPage({
   ]);
   if (!user) redirect("/");
 
-  if (identity?.verified) {
+  if (identity?.canManage) {
     redirect("/seller");
   }
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { SellerBookingsCalendar } from "@/components/seller/SellerBookingsCalendar";
+import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
 import { SellerImageUploadField } from "@/components/seller/SellerImageUploadField";
 import { useSellerMainOrigin, useSellerToolPaths } from "@/components/seller/SellerToolPaths";
 import { bookingStatusClass } from "@/lib/feed/booking-status";
@@ -35,6 +36,7 @@ type SellerServiceRequestsViewProps = {
   initialUnavailableDates?: string[];
   initialTab?: TabId;
   advancedHref?: string;
+  managementLocked?: boolean;
 };
 
 function linesToText(lines: string[]) {
@@ -89,6 +91,7 @@ export function SellerServiceRequestsView({
   initialUnavailableDates = [],
   initialTab,
   advancedHref,
+  managementLocked = false,
 }: SellerServiceRequestsViewProps) {
   const router = useRouter();
   const paths = useSellerToolPaths();
@@ -146,6 +149,10 @@ export function SellerServiceRequestsView({
     nextContent: CreatorRequestsContent,
     options?: { successMessage?: string },
   ) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to change service requests.");
+      return false;
+    }
     setSaving(true);
     setError("");
     setMessage("");
@@ -299,6 +306,10 @@ export function SellerServiceRequestsView({
   }
 
   async function handleAccept(booking: SettingsBookingRow) {
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to respond to requests.");
+      return;
+    }
     const confirmed = window.confirm(`Accept booking ${booking.reference}?`);
     if (!confirmed) return;
 
@@ -332,6 +343,10 @@ export function SellerServiceRequestsView({
 
   async function handleDeclineSubmit(event: FormEvent) {
     event.preventDefault();
+    if (managementLocked) {
+      setError("Your subscription has expired. Reactivate to respond to requests.");
+      return;
+    }
     if (!declineDraft) return;
 
     setPendingBookingId(declineDraft.id);
@@ -399,6 +414,8 @@ export function SellerServiceRequestsView({
         ) : null}
       </div>
 
+      {managementLocked ? <SellerExpiredNotice /> : null}
+
       {needsSetupIntro ? (
         <div className="seller-sr-intro">
           <div className="seller-sr-intro__copy">
@@ -414,12 +431,11 @@ export function SellerServiceRequestsView({
               <li>Keep the storefront hidden until your first offering is ready</li>
             </ul>
             <div className="seller-sr-intro__actions">
-              <Link
-                href={paths.categoryNew}
-                className="btn btn--primary"
-              >
-                Create your first category
-              </Link>
+              {managementLocked ? null : (
+                <Link href={paths.categoryNew} className="btn btn--primary">
+                  Create your first category
+                </Link>
+              )}
               <button
                 type="button"
                 className="btn btn--secondary"
@@ -505,11 +521,13 @@ export function SellerServiceRequestsView({
         <SellerBookingsCalendar
           bookings={bookings}
           initialUnavailableDates={initialUnavailableDates}
+          readOnly={managementLocked}
         />
       ) : null}
 
       {tab === "setup" ? (
         <form className="seller-requests-form" onSubmit={handleSaveSetup}>
+          <fieldset className="seller-requests-form__fields" disabled={managementLocked}>
           <div className="seller-toggle seller-toggle--switch">
             <span>
               <strong id="special-requests-profile-label">Show Special Requests on profile</strong>
@@ -517,11 +535,11 @@ export function SellerServiceRequestsView({
                 Controls the orb and `/requests` routes fans use to book you.
               </span>
             </span>
-            <label className={`toggle-switch${saving ? " is-disabled" : ""}`}>
+            <label className={`toggle-switch${saving || managementLocked ? " is-disabled" : ""}`}>
               <input
                 type="checkbox"
                 checked={enabled}
-                disabled={saving}
+                disabled={saving || managementLocked}
                 onChange={(event) => void handleEnabledToggle(event.target.checked)}
                 aria-labelledby="special-requests-profile-label"
               />
@@ -653,10 +671,11 @@ export function SellerServiceRequestsView({
           </div>
 
           <div className="seller-form-actions">
-            <button type="submit" className="btn btn--primary" disabled={saving}>
+            <button type="submit" className="btn btn--primary" disabled={saving || managementLocked}>
               {saving ? "Saving…" : "Save setup"}
             </button>
           </div>
+          </fieldset>
         </form>
       ) : null}
 
@@ -670,12 +689,11 @@ export function SellerServiceRequestsView({
                 and its offerings. Only categories marked Ready appear publicly.
               </p>
             </div>
-            <Link
-              href={paths.categoryNew}
-              className="btn btn--secondary btn--sm"
-            >
-              Add category
-            </Link>
+            {managementLocked ? null : (
+              <Link href={paths.categoryNew} className="btn btn--secondary btn--sm">
+                Add category
+              </Link>
+            )}
           </div>
 
           {content.categories.length === 0 ? (
@@ -785,9 +803,9 @@ export function SellerServiceRequestsView({
                                 role="menuitem"
                                 onClick={() => setMenuCategoryId(null)}
                               >
-                                Manage
+                                {managementLocked ? "View" : "Manage"}
                               </Link>
-                              {isCategoryActive(category) ? (
+                              {managementLocked ? null : isCategoryActive(category) ? (
                                 <button
                                   type="button"
                                   className="seller-context-menu__item seller-context-menu__item--danger"
@@ -934,7 +952,7 @@ export function SellerServiceRequestsView({
                           onClick={(event) => event.stopPropagation()}
                           onKeyDown={(event) => event.stopPropagation()}
                         >
-                          {booking.status === "RECEIVED" ? (
+                          {booking.status === "RECEIVED" && !managementLocked ? (
                             <div className="seller-table__actions">
                               <button
                                 type="button"
