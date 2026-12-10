@@ -20,7 +20,7 @@ const BENEFITS = [
     art: <MerchArt />,
   },
   {
-    title: "Custom service requests",
+    title: "Custom special requests",
     copy: "Fans book personalized text, audio, or video. You set the price, the format, and when it is delivered.",
     art: <ServicesArt />,
   },

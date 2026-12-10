@@ -1834,7 +1834,7 @@ export default function MyBookingsView({
             {activeTab === "inbound" ? (
               <>
                 <strong>No inbound bookings yet</strong>
-                <p>Incoming service requests will appear here.</p>
+                <p>Incoming special requests will appear here.</p>
               </>
             ) : (
               <>

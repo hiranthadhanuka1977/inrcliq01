@@ -20,7 +20,7 @@ export default async function CategoryPage({ params }: PageProps) {
     config = await mainJson<ServiceRequestsPayload>("/api/seller/service-requests");
   } catch (error) {
     if (error instanceof MainApiError && error.status === 404) notFound();
-    return loadFailure(error, "Service requests");
+    return loadFailure(error, "Special requests");
   }
   const exists = config.content.categories.some((category) => category.id === categoryId);
   if (!exists) redirect("/seller-pro/service-requests?section=offerings");

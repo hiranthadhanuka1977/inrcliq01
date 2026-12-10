@@ -9,7 +9,7 @@ export default function Gate() {
         <p className="admin-kicker">Seller Tools</p>
         <h1>Open it from InrCliq</h1>
         <p>
-          Use ST v2.0 on Collection or Service requests while you are signed in. That opens this
+          Use ST v2.0 on Collection or Special requests while you are signed in. That opens this
           app and signs you in.
         </p>
         <a className="admin-btn" href={`${home}/seller`}>

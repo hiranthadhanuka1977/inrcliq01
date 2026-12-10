@@ -39,7 +39,7 @@ const NAV_ITEMS: ReadonlyArray<{
   },
   {
     href: "/seller/service-requests",
-    label: "Service requests",
+    label: "Special requests",
     shortLabel: "Requests",
     requiresSpecialRequests: true,
     icon: (

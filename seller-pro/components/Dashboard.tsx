@@ -192,7 +192,7 @@ export function Dashboard({
         <div>
           <p className="admin-kicker">Seller Tools</p>
           <h1>Dashboard</h1>
-          <p>Welcome back, {firstName}. These are the numbers for your collection, calendar, and service requests.</p>
+          <p>Welcome back, {firstName}. These are the numbers for your collection, calendar, and special requests.</p>
         </div>
       </div>
       <section className="st-stats" aria-label="Seller stats">

@@ -236,7 +236,7 @@ export function CategoryEditor({
     <>
       <div className="admin-pagehead">
         <div>
-          <p className="admin-kicker">Service requests</p>
+          <p className="admin-kicker">Special requests</p>
           <h1>{title.trim() || "Category"}</h1>
           <p>Fans pick a category, then book one offering inside it.</p>
         </div>

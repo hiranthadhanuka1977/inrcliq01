@@ -84,7 +84,7 @@ export function ServiceBoard({
     <>
       <div className="admin-pagehead">
         <div>
-          <p className="admin-kicker">Service requests</p>
+          <p className="admin-kicker">Special requests</p>
           <h1>{copy.title}</h1>
           <p>
             {config.enabled ? "Fans can open this page on your profile. " : "This page is hidden from your profile. "}
@@ -104,7 +104,7 @@ export function ServiceBoard({
           ) : null}
         </div>
       </div>
-      <nav className="sr-tabs" aria-label="Service request tasks">
+      <nav className="sr-tabs" aria-label="Special request tasks">
         {sections.map((item) => (
           <a key={item.id} className={section === item.id ? "is-active" : undefined} href={sectionHref(item.id)} aria-current={section === item.id ? "page" : undefined}>
             <span>{item.label}</span>

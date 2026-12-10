@@ -15,7 +15,7 @@ export default async function NewCategoryPage() {
     config = await mainJson<ServiceRequestsPayload>("/api/seller/service-requests");
   } catch (error) {
     if (error instanceof MainApiError && error.status === 404) notFound();
-    return loadFailure(error, "Service requests");
+    return loadFailure(error, "Special requests");
   }
   return <NewCategoryForm config={config} />;
 }

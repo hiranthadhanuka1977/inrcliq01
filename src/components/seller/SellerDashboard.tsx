@@ -33,7 +33,7 @@ const BASE_CARDS = [
   {
     id: "service-requests" as const,
     href: "/seller/service-requests",
-    title: "Service requests",
+    title: "Special requests",
     text: "Set up how fans book you — offerings, availability, and request flow.",
     requiresSpecialRequests: true,
     icon: (
@@ -193,9 +193,9 @@ export function SellerDashboard({
         </h1>
         <p className="seller-panel__subtitle">
           {showWelcome
-            ? `Welcome, ${name}. Your seller tools are open. Start a collection or set up service requests, and your sales will show up here.`
+            ? `Welcome, ${name}. Your seller tools are open. Start a collection or set up special requests, and your sales will show up here.`
             : `Welcome back, ${name}. Manage your collection${
-                hasSpecialRequests ? " and service request setup" : ""
+                hasSpecialRequests ? " and special request setup" : ""
               } from this portal.`}
         </p>
       </div>
@@ -293,7 +293,7 @@ export function SellerDashboard({
                       monthLabel={chartMonthLabel}
                       monthViews={chartMonthViews}
                       currency={serviceRequestsStats?.currency ?? "USD"}
-                      subject={card.id === "collection" ? "collection" : "service request"}
+                      subject={card.id === "collection" ? "collection" : "special request"}
                     />
                   ) : null}
                 </div>

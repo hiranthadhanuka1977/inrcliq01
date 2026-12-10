@@ -9,7 +9,7 @@ import {
 } from "@/lib/seller/constants";
 
 const UNLOCKS = [
-  "Seller Tools for your collection, service requests, and fan subscriptions",
+  "Seller Tools for your collection, special requests, and fan subscriptions",
   "Exclusive drops and a verified creator badge after payment",
   "Bookings and payouts on this adult account",
 ];

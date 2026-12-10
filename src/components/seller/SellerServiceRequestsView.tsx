@@ -150,7 +150,7 @@ export function SellerServiceRequestsView({
     options?: { successMessage?: string },
   ) {
     if (managementLocked) {
-      setError("Your subscription has expired. Reactivate to change service requests.");
+      setError("Your subscription has expired. Reactivate to change special requests.");
       return false;
     }
     setSaving(true);
@@ -383,7 +383,7 @@ export function SellerServiceRequestsView({
       <div className="seller-panel__head seller-requests-head">
         <div>
           <h1 className="seller-panel__title" id="seller-requests-title">
-            Service requests
+            Special requests
           </h1>
           <p className="seller-panel__subtitle">
             {needsSetupIntro
@@ -420,7 +420,7 @@ export function SellerServiceRequestsView({
         <div className="seller-sr-intro">
           <div className="seller-sr-intro__copy">
             <p className="seller-sr-intro__eyebrow">Getting started</p>
-            <h2 className="seller-sr-intro__title">Introduce Service Requests to your fans</h2>
+            <h2 className="seller-sr-intro__title">Introduce Special Requests to your fans</h2>
             <p className="seller-sr-intro__lead">
               Let fans book personalized text, audio, or video from you. Set up categories and
               offerings, choose which formats they can request, and go live when you&apos;re ready.
@@ -449,7 +449,7 @@ export function SellerServiceRequestsView({
             </div>
           </div>
 
-          <div className="seller-sr-intro__media" aria-label="Service Requests overview video">
+          <div className="seller-sr-intro__media" aria-label="Special Requests overview video">
             <div className="seller-sr-intro__video" role="img" aria-label="Video placeholder">
               <span className="seller-sr-intro__play" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
@@ -457,7 +457,7 @@ export function SellerServiceRequestsView({
                 </svg>
               </span>
               <div className="seller-sr-intro__video-copy">
-                <strong>Watch how Service Requests work</strong>
+                <strong>Watch how Special Requests work</strong>
                 <span>Video coming soon</span>
               </div>
             </div>
@@ -465,7 +465,7 @@ export function SellerServiceRequestsView({
         </div>
       ) : (
         <>
-      <div className="seller-requests-summary" aria-label="Service request summary">
+      <div className="seller-requests-summary" aria-label="Special request summary">
         <div className="seller-requests-summary__item">
           <span className="seller-requests-summary__label">Storefront</span>
           <strong>{enabled ? "Live" : "Hidden"}</strong>
@@ -484,7 +484,7 @@ export function SellerServiceRequestsView({
         </div>
       </div>
 
-      <div className="seller-tabs" role="tablist" aria-label="Service request sections">
+      <div className="seller-tabs" role="tablist" aria-label="Special request sections">
         {(
           [
             { id: "calendar", label: "Calendar" },

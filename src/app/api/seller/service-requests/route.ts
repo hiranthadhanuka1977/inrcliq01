@@ -35,7 +35,7 @@ export async function GET() {
   const config = await getSellerServiceRequestsConfigForUser(identity.userId);
   if (!config) {
     return NextResponse.json(
-      { error: "Service requests catalog not found for this account." },
+      { error: "Special requests catalog not found for this account." },
       { status: 404 },
     );
   }
@@ -105,7 +105,7 @@ export async function PUT(request: Request) {
     } | null;
 
     if (!body || typeof body.enabled !== "boolean" || !isValidContent(body.content)) {
-      return NextResponse.json({ error: "Invalid service requests payload." }, { status: 400 });
+      return NextResponse.json({ error: "Invalid special requests payload." }, { status: 400 });
     }
 
     let content = pruneOrphanGalleryItems(body.content);
@@ -140,6 +140,6 @@ export async function PUT(request: Request) {
     });
   } catch (error) {
     console.error("seller/service-requests PUT error", error);
-    return NextResponse.json({ error: "Unable to save service requests." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to save special requests." }, { status: 500 });
   }
 }

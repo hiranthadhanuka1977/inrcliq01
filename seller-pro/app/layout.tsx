@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "InrCliq Seller Tools",
-  description: "Advanced seller tools for Collection and Service requests.",
+  description: "Advanced seller tools for Collection and Special requests.",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

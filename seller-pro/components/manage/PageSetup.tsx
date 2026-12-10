@@ -57,7 +57,7 @@ export function PageSetup({ config }: { config: SellerServiceRequestsConfig }) {
       <form className="studio-form" onSubmit={handleSubmit}>
         <label className="admin-check">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-          Show service requests on your profile
+          Show special requests on your profile
         </label>
         <p className="studio-note">Turn this on after a category has a photo and at least one live offering.</p>
         <label className="admin-field">

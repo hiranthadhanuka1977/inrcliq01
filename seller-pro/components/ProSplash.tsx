@@ -50,9 +50,9 @@ export default function ProSplash() {
             <span />
           </span>
         </div>
-        <div className="studio-splash__art" role="img" aria-label="Collection and Service requests">
+        <div className="studio-splash__art" role="img" aria-label="Collection and Special requests">
           <p>Collection</p>
-          <p>Service requests</p>
+          <p>Special requests</p>
         </div>
       </div>
     </div>

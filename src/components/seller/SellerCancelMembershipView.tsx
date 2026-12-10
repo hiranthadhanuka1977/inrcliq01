@@ -16,7 +16,7 @@ const CLOSES = [
     text: "The products fans can buy, the prices you set, and the storefront those listings live on.",
   },
   {
-    title: "Service-request offerings and bookings",
+    title: "Special-request offerings and bookings",
     text: "The services you offer, the requests fans send, and the bookings on your calendar.",
   },
   {
@@ -81,7 +81,7 @@ export function SellerCancelMembershipView({
           <strong>{periodValue}</strong>
           <span>
             That is the end of the current billing period. Verified seller tools, your collection
-            and storefront, service-request offerings and bookings, and seller profile settings stay
+            and storefront, special-request offerings and bookings, and seller profile settings stay
             available until then.
           </span>
         </p>

@@ -60,7 +60,7 @@ export function NewCategoryForm({ config }: { config: SellerServiceRequestsConfi
     <>
       <div className="admin-pagehead">
         <div>
-          <p className="admin-kicker">Service requests</p>
+          <p className="admin-kicker">Special requests</p>
           <h1>New category</h1>
           <p>A category is a group fans browse, like birthday messages or coaching. You add the bookable offerings next.</p>
         </div>

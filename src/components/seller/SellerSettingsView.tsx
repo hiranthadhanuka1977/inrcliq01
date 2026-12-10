@@ -77,7 +77,7 @@ export function SellerSettingsView({
                 </svg>
               </span>
               <span className="seller-settings-card__copy">
-                <strong>Service request tools</strong>
+                <strong>Special request tools</strong>
                 <span>Manage offerings, booking calendar, and inbound requests.</span>
               </span>
             </Link>

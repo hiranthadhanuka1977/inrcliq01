@@ -8,7 +8,7 @@ import { getSellerIdentity } from "@/lib/seller/identity";
 
 export const metadata: Metadata = {
   title: "INRCLIQ · Seller Tools",
-  description: "Manage your collection and service request setup",
+  description: "Manage your collection and special request setup",
 };
 
 export default async function SellerLayout({

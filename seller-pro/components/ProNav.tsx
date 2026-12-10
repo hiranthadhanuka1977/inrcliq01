@@ -6,7 +6,7 @@ const ITEMS = [
   { id: "dashboard", label: "Dashboard", href: "/seller-pro" },
   { id: "collection", label: "Collection", href: "/seller-pro/collection" },
   { id: "calendar", label: "Calendar", href: "/seller-pro/service-requests" },
-  { id: "requests", label: "Service Requests", href: "/seller-pro/service-requests?section=requests" },
+  { id: "requests", label: "Special Requests", href: "/seller-pro/service-requests?section=requests" },
 ] as const;
 
 export default function ProNav() {

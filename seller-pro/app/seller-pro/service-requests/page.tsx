@@ -48,6 +48,6 @@ export default async function ServiceRequestsPage({ searchParams }: PageProps) {
       />
     );
   } catch (error) {
-    return loadFailure(error, "Service requests");
+    return loadFailure(error, "Special requests");
   }
 }

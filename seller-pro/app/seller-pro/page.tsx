@@ -127,7 +127,7 @@ export default async function DashboardPage() {
     if (!requests.enabled && liveOfferings > 0) {
       actions.push({
         href: "/seller-pro/service-requests?section=page",
-        title: "Service requests are hidden",
+        title: "Special requests are hidden",
         detail: "Turn the page on when you are ready for fans to book you.",
         go: "Show page",
       });
