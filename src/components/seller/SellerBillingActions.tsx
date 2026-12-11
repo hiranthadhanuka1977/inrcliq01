@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CardBrandMark } from "@/components/seller/CardBrandLogo";
+import { CvcWhereHint } from "@/components/seller/CvcWhereHint";
+import { detectCardBrand, formatEnteredCardNumber } from "@/lib/seller/card-brand";
 import type { MembershipInterval } from "@/lib/seller/constants";
 
 type PlanOption = {
@@ -19,20 +22,20 @@ type CardDraft = {
   expYear: number;
 };
 
+function formatExpiry(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)} / ${digits.slice(2)}`;
+}
+
 function draftFromFields(number: string, expiry: string): CardDraft | null {
   const digits = number.replace(/\D/g, "");
   const expiryDigits = expiry.replace(/\D/g, "");
-  if (digits.length < 12 || expiryDigits.length !== 4) return null;
+  const brand = detectCardBrand(digits);
+  if (!brand || digits.length < 12 || expiryDigits.length !== 4) return null;
   const expMonth = Number(expiryDigits.slice(0, 2));
   const expYear = 2000 + Number(expiryDigits.slice(2));
   if (expMonth < 1 || expMonth > 12) return null;
-  const brand = digits.startsWith("4")
-    ? "Visa"
-    : digits.startsWith("3")
-      ? "Amex"
-      : digits.startsWith("5")
-        ? "Mastercard"
-        : "Card";
   return { brand, last4: digits.slice(-4), expMonth, expYear };
 }
 
@@ -210,6 +213,10 @@ export function SellerBillingCardForm({
 
   function saveCard() {
     const card = draftFromFields(cardNumber, cardExpiry);
+    if (!detectCardBrand(cardNumber)) {
+      setInvalid("Use a Visa, Mastercard, or American Express card.");
+      return;
+    }
     if (!card || cardCvv.replace(/\D/g, "").length < 3) {
       setInvalid("Enter a card number, an expiry, and a security code. The full number is not stored.");
       return;
@@ -243,43 +250,53 @@ export function SellerBillingCardForm({
             saveCard();
           }}
         >
-          <label>
-            Card number
-            <input
-              className="seller-billing__input"
-              inputMode="numeric"
-              autoComplete="cc-number"
-              value={cardNumber}
-              onChange={(event) => setCardNumber(event.target.value)}
-              placeholder="4242 4242 4242 4242"
-              required
-            />
-          </label>
-          <div className="seller-billing__form-row">
-            <label>
-              Expiry
-              <input
-                className="seller-billing__input"
-                inputMode="numeric"
-                autoComplete="cc-exp"
-                value={cardExpiry}
-                onChange={(event) => setCardExpiry(event.target.value)}
-                placeholder="MM/YY"
-                required
-              />
+          <div className="seller-billing__card-fields">
+            <label className="seller-billing__card-field">
+              <span>Card number</span>
+              <span className="seller-billing__card-number">
+                <input
+                  className="seller-billing__input"
+                  inputMode="numeric"
+                  autoComplete="cc-number"
+                  value={formatEnteredCardNumber(cardNumber)}
+                  onChange={(event) => setCardNumber(formatEnteredCardNumber(event.target.value))}
+                  placeholder="1234 1234 1234 1234"
+                  required
+                />
+                <CardBrandMark brand={detectCardBrand(cardNumber)} />
+              </span>
             </label>
-            <label>
-              Security code
-              <input
-                className="seller-billing__input"
-                inputMode="numeric"
-                autoComplete="cc-csc"
-                value={cardCvv}
-                onChange={(event) => setCardCvv(event.target.value)}
-                placeholder="123"
-                required
-              />
-            </label>
+            <div className="seller-billing__card-field-row">
+              <label className="seller-billing__card-field">
+                <span>Expiry</span>
+                <input
+                  className="seller-billing__input"
+                  inputMode="numeric"
+                  autoComplete="cc-exp"
+                  value={cardExpiry}
+                  onChange={(event) => setCardExpiry(formatExpiry(event.target.value))}
+                  placeholder="MM / YY"
+                  required
+                />
+              </label>
+              <label className="seller-billing__card-field">
+                <span className="cvc-field-label">
+                  <span>CVC</span>
+                  <CvcWhereHint brand={detectCardBrand(cardNumber)} />
+                </span>
+                <input
+                  className="seller-billing__input"
+                  inputMode="numeric"
+                  autoComplete="cc-csc"
+                  value={cardCvv}
+                  onChange={(event) =>
+                    setCardCvv(event.target.value.replace(/\D/g, "").slice(0, detectCardBrand(cardNumber) === "Amex" ? 4 : 3))
+                  }
+                  placeholder="CVC"
+                  required
+                />
+              </label>
+            </div>
           </div>
           <p className="seller-billing__note">
             Only the brand, the last four digits, and the expiry are saved.

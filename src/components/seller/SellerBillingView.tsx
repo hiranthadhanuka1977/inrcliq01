@@ -4,6 +4,8 @@ import {
   SellerBillingPlanForm,
   SellerBillingStatusAction,
 } from "@/components/seller/SellerBillingActions";
+import { CardBrandLogo } from "@/components/seller/CardBrandLogo";
+import { maskedCardNumber } from "@/lib/seller/card-brand";
 import type { SellerBillingDetails } from "@/lib/seller/membership";
 
 const SCOPE =
@@ -85,9 +87,19 @@ export function SellerBillingView({ billing }: { billing: SellerBillingDetails }
 
         <section className="seller-billing__section" aria-labelledby="seller-billing-method">
           <h2 id="seller-billing-method">Payment method</h2>
-          <p className="seller-billing__method">
-            {billing.cardLabel ?? "No card on file"}
-          </p>
+          {billing.cardLast4 ? (
+            <div className="seller-billing__saved-card">
+              {billing.cardBrand ? <CardBrandLogo brand={billing.cardBrand} /> : null}
+              <div>
+                <p className="seller-billing__method">{maskedCardNumber(billing.cardLast4)}</p>
+                {billing.cardExpiryLabel ? (
+                  <p className="seller-billing__note">Expires {billing.cardExpiryLabel}</p>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <p className="seller-billing__method">No card on file</p>
+          )}
           {paymentNotice ? (
             <p className="seller-billing__status" role="status">
               {paymentNotice}

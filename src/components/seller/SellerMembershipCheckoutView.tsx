@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CardBrandLogo } from "@/components/seller/CardBrandLogo";
+import { CvcWhereHint } from "@/components/seller/CvcWhereHint";
+import { detectCardBrand, formatEnteredCardNumber } from "@/lib/seller/card-brand";
 import { membershipQuote, type MembershipInterval } from "@/lib/seller/constants";
 
 const REDIRECT_COOLDOWN_SECONDS = 2;
@@ -28,11 +31,6 @@ const COUNTRIES = [
   "Germany",
   "France",
 ];
-
-function formatCardNumber(value: string) {
-  const digits = value.replace(/\D/g, "").slice(0, 16);
-  return digits.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
-}
 
 function formatExpiry(value: string) {
   const digits = value.replace(/\D/g, "").slice(0, 4);
@@ -99,17 +97,17 @@ export function SellerMembershipCheckoutView({
       }
     }
 
+    const enteredBrand = detectCardBrand(numberDigits);
+    if (cardSource === "new" && !enteredBrand) {
+      setError("Use a Visa, Mastercard, or American Express card.");
+      return;
+    }
+
     const card =
       cardSource === "saved"
         ? { brand: "Visa", last4: "4242", expMonth: 8, expYear: 2028 }
         : {
-            brand: numberDigits.startsWith("4")
-              ? "Visa"
-              : numberDigits.startsWith("3")
-                ? "Amex"
-                : numberDigits.startsWith("5")
-                  ? "Mastercard"
-                  : "Card",
+            brand: enteredBrand!,
             last4: numberDigits.slice(-4),
             expMonth: Number(expiryDigits.slice(0, 2)),
             expYear: 2000 + Number(expiryDigits.slice(2)),
@@ -278,17 +276,22 @@ export function SellerMembershipCheckoutView({
               <div className="stripe-checkout__fields">
                 <label className="stripe-checkout__field">
                   <span>Card number</span>
-                  <input
-                    inputMode="numeric"
-                    autoComplete="cc-number"
-                    value={cardNumber}
-                    onChange={(event) => {
-                      setCardNumber(formatCardNumber(event.target.value));
-                      setError(null);
-                    }}
-                    placeholder="1234 5678 9012 3456"
-                    disabled={submitting || submitted}
-                  />
+                  <span className="stripe-checkout__card-number">
+                    <input
+                      inputMode="numeric"
+                      autoComplete="cc-number"
+                      value={cardNumber}
+                      onChange={(event) => {
+                        setCardNumber(formatEnteredCardNumber(event.target.value));
+                        setError(null);
+                      }}
+                      placeholder="1234 5678 9012 3456"
+                      disabled={submitting || submitted}
+                    />
+                    {detectCardBrand(cardNumber) ? (
+                      <CardBrandLogo brand={detectCardBrand(cardNumber)!} />
+                    ) : null}
+                  </span>
                 </label>
                 <div className="stripe-checkout__field-row">
                   <label className="stripe-checkout__field">
@@ -306,7 +309,10 @@ export function SellerMembershipCheckoutView({
                     />
                   </label>
                   <label className="stripe-checkout__field">
-                    <span>CVV</span>
+                    <span className="cvc-field-label">
+                      <span>CVV</span>
+                      <CvcWhereHint brand={detectCardBrand(cardNumber)} />
+                    </span>
                     <input
                       inputMode="numeric"
                       autoComplete="cc-csc"

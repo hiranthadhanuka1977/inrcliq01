@@ -21,7 +21,7 @@ export type MembershipCardInput = {
   expYear: number;
 };
 
-const CARD_BRANDS = ["Visa", "Mastercard", "Amex", "Card"] as const;
+const CARD_BRANDS = ["Visa", "Mastercard", "Amex"] as const;
 
 /** Accepts the demonstration card summary. The full card number is never stored. */
 export function parseMembershipCard(value: unknown): MembershipCardInput | null {
@@ -211,6 +211,9 @@ export type SellerBillingDetails = {
   nextDetail: string;
   notice: string | null;
   cardLabel: string | null;
+  cardBrand: "Visa" | "Mastercard" | "Amex" | null;
+  cardLast4: string | null;
+  cardExpiryLabel: string | null;
   scheduledInterval: MembershipInterval | null;
   planOptions: SellerBillingPlanOption[];
   charges: SellerBillingCharge[];
@@ -424,6 +427,14 @@ function toBillingDetails(row: MembershipRow, charges: ChargeRow[]): SellerBilli
     nextDetail,
     notice,
     cardLabel,
+    cardBrand:
+      row.cardBrand === "Visa" || row.cardBrand === "Mastercard" || row.cardBrand === "Amex"
+        ? row.cardBrand
+        : null,
+    cardLast4: hasCard(row) ? row.cardLast4 : null,
+    cardExpiryLabel: hasCard(row)
+      ? `${String(row.cardExpMonth).padStart(2, "0")}/${String(row.cardExpYear).slice(-2)}`
+      : null,
     scheduledInterval,
     planOptions: (["month", "year"] as const).map((option) => {
       const optionQuote = membershipQuote(option);
