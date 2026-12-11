@@ -52,6 +52,7 @@ export default async function SellerDashboardPage() {
     <SellerDashboard
       firstName={firstName}
       membershipExpired={identity.membershipExpired}
+      membershipPastDue={identity.membershipPastDue}
       hasSpecialRequests={Boolean(identity.hasSpecialRequests)}
       collectionStarted={collectionStarted}
       serviceRequestsStarted={serviceRequestsStarted}

@@ -165,6 +165,7 @@ function ViewsChart({
 export function SellerDashboard({
   firstName,
   membershipExpired = false,
+  membershipPastDue = false,
   hasSpecialRequests = false,
   collectionStarted = false,
   serviceRequestsStarted = false,
@@ -173,6 +174,7 @@ export function SellerDashboard({
 }: {
   firstName?: string | null;
   membershipExpired?: boolean;
+  membershipPastDue?: boolean;
   hasSpecialRequests?: boolean;
   collectionStarted?: boolean;
   serviceRequestsStarted?: boolean;
@@ -201,6 +203,13 @@ export function SellerDashboard({
       </div>
 
       {membershipExpired ? <SellerExpiredNotice /> : null}
+      {membershipPastDue ? (
+        <SellerExpiredNotice
+          actionHref="/seller/billing"
+          actionLabel="Update card"
+          message="A Seller Tools renewal did not go through. Update the card on Billing to manage Seller Tools again. Your data is still here."
+        />
+      ) : null}
 
       {showWelcome ? (
         <div className="seller-verify__hero">

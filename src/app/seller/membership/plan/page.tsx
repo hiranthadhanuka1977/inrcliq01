@@ -23,8 +23,12 @@ export default async function SellerMembershipPlanPage({
   ]);
   if (!user) redirect("/");
 
+  if (identity?.membershipPastDue) {
+    redirect("/seller/billing");
+  }
+
   if (identity?.canManage) {
-    redirect("/seller");
+    redirect("/seller/billing");
   }
 
   if (!hasCompletedAdultIdentity(user.guardianIdentityStatus)) {

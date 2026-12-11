@@ -1,7 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
 import { SPECIAL_REQUESTS_OWNER_SLUG } from "@/lib/seller/constants";
-import { expireCancelledMembership, resolveSellerAccess } from "@/lib/seller/membership";
+import {
+  expireCancelledMembership,
+  reconcileVerifiedMembership,
+  resolveSellerAccess,
+} from "@/lib/seller/membership";
 import { ensureSpecialRequestCatalogForUser } from "@/lib/seller/service-requests-store";
 
 export const SELLER_MANAGEMENT_LOCKED_MESSAGE =
@@ -17,9 +21,10 @@ export type SellerIdentity = {
   verified: boolean;
   /** Seller shell and left menu stay available after expiry. */
   sellerTools: boolean;
-  /** False only when a cancelled membership has passed currentPeriodEnd. */
+  /** False when a cancelled membership has expired or a renewal is past due. */
   canManage: boolean;
   membershipExpired: boolean;
+  membershipPastDue: boolean;
 };
 
 /**
@@ -31,6 +36,7 @@ export async function getSellerIdentity(): Promise<SellerIdentity | null> {
   const user = await getSessionUser();
   if (!user) return null;
 
+  await reconcileVerifiedMembership(user.id);
   await expireCancelledMembership(user.id);
 
   const [profile, creator, catalog, membership] = await Promise.all([
@@ -85,6 +91,7 @@ export async function getSellerIdentity(): Promise<SellerIdentity | null> {
     sellerTools: access.sellerTools,
     canManage: access.canManage,
     membershipExpired: access.membershipExpired,
+    membershipPastDue: access.membershipPastDue,
   };
 }
 

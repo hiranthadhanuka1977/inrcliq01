@@ -84,10 +84,10 @@ export function SellerMembershipCheckoutView({
       return;
     }
 
+    const numberDigits = cardNumber.replace(/\D/g, "");
+    const expiryDigits = cardExpiry.replace(/\D/g, "");
+    const cvvDigits = cardCvv.replace(/\D/g, "");
     if (cardSource === "new") {
-      const numberDigits = cardNumber.replace(/\D/g, "");
-      const expiryDigits = cardExpiry.replace(/\D/g, "");
-      const cvvDigits = cardCvv.replace(/\D/g, "");
       const valid =
         numberDigits.length >= 12 &&
         expiryDigits.length === 4 &&
@@ -99,6 +99,22 @@ export function SellerMembershipCheckoutView({
       }
     }
 
+    const card =
+      cardSource === "saved"
+        ? { brand: "Visa", last4: "4242", expMonth: 8, expYear: 2028 }
+        : {
+            brand: numberDigits.startsWith("4")
+              ? "Visa"
+              : numberDigits.startsWith("3")
+                ? "Amex"
+                : numberDigits.startsWith("5")
+                  ? "Mastercard"
+                  : "Card",
+            last4: numberDigits.slice(-4),
+            expMonth: Number(expiryDigits.slice(0, 2)),
+            expYear: 2000 + Number(expiryDigits.slice(2)),
+          };
+
     setSubmitting(true);
     setError(null);
 
@@ -109,7 +125,7 @@ export function SellerMembershipCheckoutView({
       const response = await fetch("/api/seller/membership", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval }),
+        body: JSON.stringify({ interval, card }),
       });
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
@@ -141,7 +157,7 @@ export function SellerMembershipCheckoutView({
   useEffect(() => {
     if (redirectCooldown > 0 || !submitted || redirectStartedRef.current) return;
     redirectStartedRef.current = true;
-    router.push("/seller");
+    router.push("/seller/billing");
     router.refresh();
   }, [redirectCooldown, submitted, router]);
 

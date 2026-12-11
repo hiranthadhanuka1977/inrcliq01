@@ -1,17 +1,48 @@
 import Link from "next/link";
-import { SellerExpiredNotice } from "@/components/seller/SellerExpiredNotice";
+import {
+  SellerBillingCardForm,
+  SellerBillingPlanForm,
+  SellerBillingStatusAction,
+} from "@/components/seller/SellerBillingActions";
 import type { SellerBillingDetails } from "@/lib/seller/membership";
 
+const SCOPE =
+  "This page is only your Verified Seller Tools plan. Fan payments and fan memberships stay in Wallet and Subscriptions.";
+
+export function SellerBillingEmpty() {
+  return (
+    <section className="seller-panel" aria-labelledby="seller-billing-title">
+      <header className="seller-panel__head">
+        <h1 className="seller-panel__title" id="seller-billing-title">
+          Billing
+        </h1>
+        <p className="seller-panel__subtitle">{SCOPE}</p>
+      </header>
+      <div className="seller-billing">
+        <section className="seller-billing__section" aria-labelledby="seller-billing-empty">
+          <h2 id="seller-billing-empty">Subscription</h2>
+          <p className="seller-billing__note">You do not have a Seller Tools subscription yet.</p>
+          <Link href="/seller/membership/plan" className="btn btn--primary">
+            Choose a plan
+          </Link>
+        </section>
+      </div>
+    </section>
+  );
+}
+
 export function SellerBillingView({ billing }: { billing: SellerBillingDetails }) {
-  const rows = [
-    ["Plan", billing.planName],
-    ["Billing", billing.intervalLabel],
+  const periodFacts = [
     ["Price", billing.priceLabel],
-    ["Charge", billing.priceDetail],
-    ["Status", billing.statusLabel],
+    ["Billing", `${billing.intervalLabel}. ${billing.priceDetail}`],
     ["Started", billing.startedLabel],
+    ...(billing.cancelledOnLabel ? [["Cancelled", billing.cancelledOnLabel]] : []),
     [billing.periodCaption, billing.periodValue],
+    ...(billing.active ? [[billing.nextTitle, billing.nextDetail]] : []),
   ];
+  const paymentNotice =
+    billing.pastDue || (billing.active && !billing.cardLabel) ? billing.notice : null;
+  const subscriptionNotice = paymentNotice ? null : billing.notice;
 
   return (
     <section className="seller-panel" aria-labelledby="seller-billing-title">
@@ -19,51 +50,109 @@ export function SellerBillingView({ billing }: { billing: SellerBillingDetails }
         <h1 className="seller-panel__title" id="seller-billing-title">
           Billing
         </h1>
-        <p className="seller-panel__subtitle">
-          {billing.expired
-            ? "Your subscription has expired. Your seller data is still here. Reactivate to manage Seller Tools again."
-            : "Your Seller Tools subscription. The plan, the price, and the date this period ends are below. If you cancel, Seller Tools stay open until that date."}
-        </p>
+        <p className="seller-panel__subtitle">{SCOPE}</p>
       </header>
 
       <div className="seller-billing">
-        {billing.expired ? <SellerExpiredNotice /> : null}
+        <section className="seller-billing__section" aria-labelledby="seller-billing-plan">
+          <div className="seller-billing__section-head">
+            <h2 id="seller-billing-plan">{billing.planName}</h2>
+            <p className={`seller-billing__badge seller-billing__badge--${billing.statusTone}`}>
+              {billing.statusLabel}
+            </p>
+          </div>
+          <p className="seller-billing__summary">{billing.statusSummary}</p>
+          {subscriptionNotice ? (
+            <p className="seller-billing__status" role="status">
+              {subscriptionNotice}
+            </p>
+          ) : null}
+          <dl className="seller-billing__facts">
+            {periodFacts.map(([label, value]) => (
+              <div className="seller-billing__fact" key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <SellerBillingStatusAction
+            active={billing.active}
+            cancelled={billing.cancelled}
+            expired={billing.expired}
+            periodValue={billing.periodValue}
+          />
+        </section>
 
-        {billing.cancelled ? (
-          <p className="seller-billing__status" role="status">
-            <svg
-              className="seller-billing__status-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <rect x="3" y="4" width="18" height="18" rx="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            <span>Cancellation is scheduled. Access ends on {billing.periodValue}.</span>
+        <section className="seller-billing__section" aria-labelledby="seller-billing-method">
+          <h2 id="seller-billing-method">Payment method</h2>
+          <p className="seller-billing__method">
+            {billing.cardLabel ?? "No card on file"}
           </p>
+          {paymentNotice ? (
+            <p className="seller-billing__status" role="status">
+              {paymentNotice}
+            </p>
+          ) : null}
+          {billing.cancelled && !billing.cardLabel ? (
+            <p className="seller-billing__note">
+              Add a card after you resume, before the next renewal.
+            </p>
+          ) : null}
+          <SellerBillingCardForm
+            active={billing.active}
+            pastDue={billing.pastDue}
+          />
+        </section>
+
+        {billing.active ? (
+          <section className="seller-billing__section" aria-labelledby="seller-billing-change">
+            <h2 id="seller-billing-change">Change plan</h2>
+            <SellerBillingPlanForm
+              currentInterval={billing.interval}
+              scheduledInterval={billing.scheduledInterval}
+              periodValue={billing.periodValue}
+              planOptions={billing.planOptions}
+            />
+          </section>
         ) : null}
 
-        <dl className="seller-billing__card">
-          {rows.map(([label, value]) => (
-            <div className="seller-billing__row" key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <p className="seller-billing__note">{billing.demoNote}</p>
-
-        {billing.cancelled || billing.expired ? null : (
-          <Link href="/seller/billing/cancel" className="seller-billing__cancel">
-            Cancel subscription
-          </Link>
-        )}
+        <section className="seller-billing__section" aria-labelledby="seller-billing-history">
+          <h2 id="seller-billing-history">Payment history</h2>
+          {billing.charges.length === 0 ? (
+            <p className="seller-billing__note">No charges are recorded yet.</p>
+          ) : (
+            <table className="seller-billing__history">
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Invoice</th>
+                </tr>
+              </thead>
+              <tbody>
+                {billing.charges.map((charge) => (
+                  <tr key={charge.id}>
+                    <td>{charge.paidLabel}</td>
+                    <td>{charge.label}</td>
+                    <td>{charge.amountLabel}</td>
+                    <td>{charge.statusLabel}</td>
+                    <td>
+                      <a
+                        className="seller-billing__invoice"
+                        href={`/api/seller/membership/invoices/${charge.id}`}
+                      >
+                        Download
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="seller-billing__note">{billing.demoNote}</p>
+        </section>
       </div>
     </section>
   );

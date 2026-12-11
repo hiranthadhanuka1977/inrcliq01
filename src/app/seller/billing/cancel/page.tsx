@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { SellerCancelMembershipView } from "@/components/seller/SellerCancelMembershipView";
 import { getSellerIdentity } from "@/lib/seller/identity";
-import { getOrCreateSellerBilling } from "@/lib/seller/membership";
+import { getSellerBilling } from "@/lib/seller/membership";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,8 @@ export default async function SellerCancelMembershipPage() {
     redirect(identity?.sellerTools ? "/seller/billing" : "/seller");
   }
 
-  const billing = await getOrCreateSellerBilling(identity.userId);
-  if (billing.cancelled) {
+  const billing = await getSellerBilling(identity.userId);
+  if (!billing?.active) {
     redirect("/seller/billing");
   }
 

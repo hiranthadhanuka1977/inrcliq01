@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { SellerBillingView } from "@/components/seller/SellerBillingView";
+import { SellerBillingEmpty, SellerBillingView } from "@/components/seller/SellerBillingView";
 import { getSellerIdentity } from "@/lib/seller/identity";
-import { getOrCreateSellerBilling } from "@/lib/seller/membership";
+import { getSellerBilling } from "@/lib/seller/membership";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,8 @@ export default async function SellerBillingPage() {
     redirect("/seller");
   }
 
-  const billing = await getOrCreateSellerBilling(identity.userId);
+  const billing = await getSellerBilling(identity.userId);
+  if (!billing) return <SellerBillingEmpty />;
 
   return <SellerBillingView billing={billing} />;
 }

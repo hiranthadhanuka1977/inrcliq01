@@ -203,42 +203,87 @@ html:not([data-feed-theme="light"]) .seller-header__brand .logo__img {
 .seller-billing {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  max-width: 40rem;
+  align-items: stretch;
+  gap: var(--space-5);
+  max-width: 42rem;
 }
 
-.seller-billing__card {
+.seller-billing__section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-4);
   width: 100%;
   margin: 0;
-  padding: var(--space-2) var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-md);
   background: var(--color-neutral-0);
 }
 
-.seller-billing__row {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
+.seller-billing__section h2 {
+  margin: 0;
+  font-size: var(--font-size-lg, 1.125rem);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.01em;
+}
+
+.seller-billing__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) 0;
+}
+
+.seller-billing__section-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--color-border-default);
 }
 
-.seller-billing__row:first-child {
-  border-top: 0;
+.seller-billing__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  margin: 0;
 }
 
-.seller-billing__row dt {
-  margin: 0;
+.seller-billing__fact dt {
+  margin: 0 0 0.2rem;
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
 }
 
-.seller-billing__row dd {
+.seller-billing__fact dd {
   margin: 0;
   font-size: var(--font-size-sm);
   line-height: 1.45;
+}
+
+.seller-billing__method {
+  margin: 0;
+  font-size: var(--font-size-md, 1rem);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.seller-billing__section .btn {
+  width: auto;
+  min-width: 12.5rem;
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .seller-billing__facts {
+    grid-template-columns: 1fr;
+  }
+
+  .seller-billing__section .btn,
+  .seller-billing__form-actions .btn {
+    width: 100%;
+  }
 }
 
 .seller-billing__note {
@@ -246,6 +291,145 @@ html:not([data-feed-theme="light"]) .seller-header__brand .logo__img {
   color: var(--color-text-secondary);
   font-size: var(--font-size-sm);
   line-height: 1.5;
+}
+
+.seller-billing__badge {
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium, 600);
+  line-height: 1.4;
+}
+
+.seller-billing__badge--active {
+  background: color-mix(in srgb, var(--color-success) 16%, var(--color-neutral-0));
+  color: var(--color-success);
+}
+
+.seller-billing__badge--cancelled,
+.seller-billing__badge--past_due,
+.seller-billing__badge--expired {
+  background: color-mix(in srgb, var(--color-error) 14%, var(--color-neutral-0));
+  color: var(--color-error);
+}
+
+.seller-billing__summary,
+.seller-billing__next {
+  margin: 0;
+  max-width: 40rem;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.seller-billing__history-wrap,
+.seller-billing__actions,
+.seller-billing__callout,
+.seller-billing__plan,
+.seller-billing__card-form,
+.seller-billing__form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.seller-billing__history-wrap h2,
+.seller-billing__form h2 {
+  margin: 0;
+  font-size: var(--font-size-md, 1rem);
+}
+
+.seller-billing__history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.seller-billing__history th,
+.seller-billing__history td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-default);
+  text-align: left;
+  vertical-align: top;
+}
+
+.seller-billing__plan-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.seller-billing__plan-option {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.seller-billing__plan-option span {
+  display: flex;
+  flex-direction: column;
+}
+
+.seller-billing__form label,
+.seller-billing__form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+  font-size: var(--font-size-sm);
+}
+
+.seller-billing__form-row {
+  flex-direction: row;
+}
+
+.seller-billing__form-row label {
+  flex: 1;
+}
+
+.seller-billing__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.seller-billing__history th {
+  color: var(--color-text-secondary);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+.feed-path-shell a.seller-billing__invoice,
+.feed-path-shell a.seller-billing__invoice:link,
+.feed-path-shell a.seller-billing__invoice:visited,
+.seller-billing__invoice {
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  white-space: nowrap;
+}
+
+.seller-billing__badge {
+  flex-shrink: 0;
+}
+
+.seller-billing__input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-0);
+  color: inherit;
+  font: inherit;
 }
 
 .seller-billing__status {

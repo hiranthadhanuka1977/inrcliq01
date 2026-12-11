@@ -193,6 +193,7 @@ model User {
   passwordChangeCodes            PasswordChangeCode[]
   specialRequestCatalog          SpecialRequestCatalog?
   verifiedMembership             VerifiedMembership?
+  verifiedMembershipCharges      VerifiedMembershipCharge[]
   studioShows                    StudioShow[]
   studioProjects                 StudioProject[]
   studioSessions                 StudioSession[]
@@ -450,7 +451,7 @@ model VerifiedMembership {
   userId           String    @unique
   /// month | year
   interval         String
-  /// active | cancelled. Cancelled keeps access until currentPeriodEnd.
+  /// active | cancelled | past_due. Cancelled keeps access until currentPeriodEnd.
   status           String    @default("active")
   amountCents      Int
   monthlyCents     Int
@@ -459,10 +460,34 @@ model VerifiedMembership {
   cancelledAt      DateTime?
   /// Why the seller cancelled. Access continues until currentPeriodEnd.
   cancelReason     String?
+  /// Demonstration card. The full number is never stored.
+  cardBrand        String?
+  cardLast4        String?
+  cardExpMonth     Int?
+  cardExpYear      Int?
+  /// month | year. Applied on the next renewal, not during the current period.
+  pendingInterval  String?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Recorded Seller Tools charges. Demonstration only: no card is charged.
+model VerifiedMembershipCharge {
+  id          String   @id @default(cuid())
+  userId      String
+  paidAt      DateTime
+  amountCents Int
+  /// month | year
+  interval    String
+  label       String
+  status      String   @default("paid")
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, paidAt])
 }
 
 /// Seller-owned Special Requests catalog (offerings fans can book).

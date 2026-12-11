@@ -7,11 +7,15 @@ export async function POST(request: Request) {
   const { user, error } = await requireSessionUser();
   if (error) return error;
 
-  const body = (await request.json().catch(() => null)) as { interval?: string } | null;
+  const body = (await request.json().catch(() => null)) as {
+    interval?: string;
+    card?: unknown;
+  } | null;
 
   try {
-    const result = await activateVerifiedMembership(user.id, body?.interval);
+    const result = await activateVerifiedMembership(user.id, body?.interval, body?.card);
     revalidatePath("/seller");
+    revalidatePath("/seller/billing");
     revalidatePath("/feed/me");
     if (result.slug) {
       revalidatePath(`/feed/profile/${result.slug}`);
