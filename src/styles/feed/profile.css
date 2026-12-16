@@ -2158,39 +2158,127 @@ a.profile-section__title-link:focus-visible {
   }
 }
 
-.profile-posts--list {
-  flex-direction: column;
-  margin-top: var(--space-5);
+.popular-posts-page {
+  width: 100%;
 }
 
-.profile-posts--list .profile-post-card {
-  flex: none;
-  display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  grid-template-areas:
-    "thumb title"
-    "thumb meta";
-  gap: 0.2rem var(--space-4);
-  align-items: center;
-  padding: var(--space-3);
-  border: 1px solid var(--color-neutral-200);
-  border-radius: var(--radius-md);
-}
-
-.profile-posts--list .profile-post-card__thumb {
-  grid-area: thumb;
-  margin-bottom: 0;
-}
-
-.profile-posts--list .profile-post-card h3 {
-  grid-area: title;
+.popular-posts-page h1 {
   margin: 0;
-  align-self: end;
+  font-size: 1.35rem;
 }
 
-.profile-posts--list .profile-post-card__meta {
-  grid-area: meta;
-  align-self: start;
+.popular-yt {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.25rem 1rem;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+}
+
+.popular-yt__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.popular-yt__thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0f0f0f;
+}
+
+.popular-yt__thumb img,
+.popular-yt__empty {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.popular-yt__thumb img {
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.popular-yt__card:hover .popular-yt__thumb img {
+  transform: scale(1.04);
+}
+
+.popular-yt__empty {
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.popular-yt__empty svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.popular-yt__badge,
+.popular-yt__time {
+  position: absolute;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.popular-yt__badge {
+  top: 8px;
+  left: 8px;
+}
+
+.popular-yt__time {
+  right: 6px;
+  bottom: 6px;
+}
+
+.popular-yt__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.popular-yt__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.popular-yt__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.35;
+}
+
+.popular-yt__card:hover .popular-yt__title,
+.popular-yt__card:focus-visible .popular-yt__title {
+  color: var(--color-text-primary);
+}
+
+.popular-yt__card:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 
 .popular-posts-editor__intro {
@@ -2350,13 +2438,16 @@ a.profile-section__title-link:focus-visible {
   font-weight: 700;
 }
 
+@media (max-width: 900px) {
+  .popular-yt {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 640px) {
-  .profile-posts--list .profile-post-card {
+  .popular-yt {
     grid-template-columns: 1fr;
-    grid-template-areas:
-      "thumb"
-      "title"
-      "meta";
+    gap: 1.35rem;
   }
 
   .popular-posts-editor__row {

@@ -71,24 +71,12 @@ export default function ProfilePopularPosts({
   posts,
   slug,
   isOwn = false,
-  variant = "strip",
 }: {
   posts: ProfilePopularPost[];
   slug: string;
   isOwn?: boolean;
-  variant?: "strip" | "list";
 }) {
   if (posts.length === 0) return null;
-
-  if (variant === "list") {
-    return (
-      <div className="profile-posts profile-posts--list">
-        {posts.map((post) => (
-          <PostCard key={post.id ?? post.title} post={post} />
-        ))}
-      </div>
-    );
-  }
 
   const canEdit = isOwn && posts.some((post) => post.id);
 
