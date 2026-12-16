@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import PopularPostsEditor from "@/components/feed/profile/PopularPostsEditor";
 import ProfileUnavailableView from "@/components/feed/profile/ProfileUnavailableView";
-import { getPopularPostBundle, getProfileData } from "@/lib/feed/profile";
+import { getOwnerPopularInsights, getPopularPostBundle, getProfileData } from "@/lib/feed/profile";
 
 interface PopularPostsEditPageProps {
   params: Promise<{ slug: string }>;
@@ -20,17 +20,25 @@ export default async function PopularPostsEditPage({ params }: PopularPostsEditP
   if (!profile) return <ProfileUnavailableView />;
   if (!profile.is_own) redirect(`/feed/profile/${profile.slug}/popular`);
 
-  const bundle = await getPopularPostBundle(profile.slug).catch((error) => {
-    console.error("Popular posts editor failed", error);
-    return null;
-  });
+  const [bundle, marks] = await Promise.all([
+    getPopularPostBundle(profile.slug).catch((error) => {
+      console.error("Popular posts editor failed", error);
+      return null;
+    }),
+    getOwnerPopularInsights(profile.slug).catch((error) => {
+      console.error("Popular posts editor marks failed", error);
+      return null;
+    }),
+  ]);
 
   return (
     <PopularPostsEditor
       slug={profile.slug}
       name={profile.name}
+      handle={profile.handle}
       posts={bundle?.editorPosts ?? []}
       selectedIds={bundle?.selectedIds ?? []}
+      marks={marks}
     />
   );
 }
