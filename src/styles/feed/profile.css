@@ -2264,10 +2264,82 @@ a.profile-section__title-link:focus-visible {
   line-height: 1.35;
 }
 
-.popular-yt__meta {
+.popular-yt__meta,
+.popular-yt__summary {
   color: var(--color-text-secondary);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
+  font-weight: 600;
   line-height: 1.35;
+}
+
+.popular-yt__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.4rem;
+}
+
+.popular-yt__marks {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.popular-yt__mark,
+.popular-yt__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.popular-yt__mark {
+  width: 1.65rem;
+  height: 1.65rem;
+  justify-content: center;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.popular-yt__mark svg,
+.popular-yt__pill svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.popular-yt__mark--trending,
+.popular-yt__pill--trending {
+  background: #f97316;
+  color: #1a0b00;
+}
+
+.popular-yt__mark--top,
+.popular-yt__pill--top {
+  background: #f5c518;
+  color: #1a1400;
+}
+
+.popular-yt__pill {
+  width: 1.15rem;
+  height: 1.15rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.popular-yt__pill svg {
+  width: 0.7rem;
+  height: 0.7rem;
 }
 
 .popular-yt__card:hover .popular-yt__title,

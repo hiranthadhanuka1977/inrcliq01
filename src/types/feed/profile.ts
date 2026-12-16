@@ -21,6 +21,7 @@ export interface ProfilePopularPost {
   posted_ago: string;
   likes: string;
   comments: string;
+  shares?: string;
   image: string;
   members_only: boolean;
   has_video: boolean;

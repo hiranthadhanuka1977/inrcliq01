@@ -1,6 +1,6 @@
 import PopularPostsListView from "@/components/feed/profile/PopularPostsListView";
 import ProfileUnavailableView from "@/components/feed/profile/ProfileUnavailableView";
-import { getPopularPostBundle, getProfileData } from "@/lib/feed/profile";
+import { getOwnerPopularInsights, getPopularPostBundle, getProfileData } from "@/lib/feed/profile";
 
 interface PopularPostsPageProps {
   params: Promise<{ slug: string }>;
@@ -23,6 +23,12 @@ export default async function PopularPostsPage({ params }: PopularPostsPageProps
     return null;
   });
   const posts = bundle && bundle.listed.length > 0 ? bundle.listed : profile.popular_posts;
+  const insights = profile.is_own
+    ? await getOwnerPopularInsights(profile.slug).catch((error) => {
+        console.error("Popular posts summary failed", error);
+        return null;
+      })
+    : null;
 
   return (
     <PopularPostsListView
@@ -30,6 +36,7 @@ export default async function PopularPostsPage({ params }: PopularPostsPageProps
       name={profile.name}
       handle={profile.handle}
       posts={posts}
+      marks={insights}
     />
   );
 }

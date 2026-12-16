@@ -119,6 +119,7 @@ function toRanked(row: PostRow): RankedPost {
     posted_ago: formatPostedAgo(row.postedAt, row.postedAgo),
     likes: formatCount(row.likes),
     comments: formatCount(row.comments),
+    shares: formatCount(row.shares),
     image: media.image,
     members_only: row.membersOnly,
     has_video: media.hasVideo,
@@ -134,6 +135,7 @@ function toPublic(post: RankedPost): ProfilePopularPost {
     posted_ago: post.posted_ago,
     likes: post.likes,
     comments: post.comments,
+    shares: post.shares,
     image: post.image,
     members_only: post.members_only,
     has_video: post.has_video,
@@ -142,6 +144,68 @@ function toPublic(post: RankedPost): ProfilePopularPost {
 
 function ownerWhere(userId: string, creatorId: string | null) {
   return creatorId ? { OR: [{ userId }, { creatorId }] } : { userId };
+}
+
+export type OwnerPopularInsights = {
+  trendingId: string | null;
+  trendingTitle: string | null;
+  topId: string | null;
+  topTitle: string | null;
+};
+
+type InsightRow = {
+  id: string;
+  text: string;
+  likes: number;
+  comments: number;
+  shares: number;
+  postedAt: Date;
+  postedAgo: string | null;
+};
+
+/** Which posts to mark as trending and the all-time top post. Duplicate captions count once. */
+export async function loadOwnerPopularInsights(
+  userId: string,
+  creatorId: string | null,
+): Promise<OwnerPopularInsights> {
+  const rows = await prisma.feedPost.findMany({
+    where: ownerWhere(userId, creatorId),
+    select: {
+      id: true,
+      text: true,
+      likes: true,
+      comments: true,
+      shares: true,
+      postedAt: true,
+      postedAgo: true,
+    },
+  });
+
+  const seenText = new Map<string, InsightRow>();
+  for (const row of rows) {
+    const key = normalizedText(row.text) || row.id;
+    const current = seenText.get(key);
+    if (!current || popularityScore(row) > popularityScore(current)) {
+      seenText.set(key, row);
+    }
+  }
+
+  const unique = [...seenText.values()];
+  const byScore = [...unique].sort(
+    (a, b) => popularityScore(b) - popularityScore(a) || b.postedAt.getTime() - a.postedAt.getTime(),
+  );
+  const top = byScore[0];
+  const latest = [...unique]
+    .sort((a, b) => b.postedAt.getTime() - a.postedAt.getTime())
+    .slice(0, 5)
+    .sort((a, b) => popularityScore(b) - popularityScore(a))[0];
+
+  return {
+    trendingId: latest?.id ?? null,
+    trendingTitle: latest ? postTitle(latest.text) : null,
+    topId: top?.id ?? null,
+    topTitle: top ? postTitle(top.text) : null,
+  };
 }
 
 export async function loadPopularPostSet(

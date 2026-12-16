@@ -9,7 +9,12 @@ import { prisma } from "@/lib/prisma";
 import { expireCancelledMembership } from "@/lib/seller/membership";
 import { resolveSpecialRequestsAvailable, resolveSpecialRequestsEnabled } from "@/lib/seller/service-requests-store";
 import { getSessionUser } from "@/lib/session";
-import { loadPopularPostSet, type PopularPostSet } from "@/lib/feed/popular-posts";
+import {
+  loadOwnerPopularInsights,
+  loadPopularPostSet,
+  type OwnerPopularInsights,
+  type PopularPostSet,
+} from "@/lib/feed/popular-posts";
 import { readFeedAudios } from "@/lib/feed/read-audios";
 import type { FeedAuthor, FeedItem, FeedMedia } from "@/types/feed/feed";
 import type {
@@ -504,4 +509,20 @@ export async function getPopularPostBundle(slug: string): Promise<PopularPostSet
   });
 
   return loadPopularPostSet(dbProfile.userId, creator?.id ?? null, dbProfile.popularPostsJson);
+}
+
+/** Engagement totals for the signed-in profile owner. */
+export async function getOwnerPopularInsights(slug: string): Promise<OwnerPopularInsights | null> {
+  const dbProfile = await getDbUserProfile(slug).catch((error) => {
+    console.error("getOwnerPopularInsights: UserProfile lookup failed", error);
+    return null;
+  });
+  if (!dbProfile) return null;
+
+  const creator = await prisma.creatorUser.findFirst({
+    where: { OR: [{ slug: dbProfile.slug ?? slug }, { userId: dbProfile.userId }] },
+    select: { id: true },
+  });
+
+  return loadOwnerPopularInsights(dbProfile.userId, creator?.id ?? null);
 }
