@@ -16,6 +16,7 @@ export interface ProfileCollectionItem {
 }
 
 export interface ProfilePopularPost {
+  id?: string;
   title: string;
   posted_ago: string;
   likes: string;

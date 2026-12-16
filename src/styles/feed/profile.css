@@ -1381,6 +1381,36 @@ button.profile-header__stat:focus-visible {
   font-weight: 600;
 }
 
+.profile-section__title-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.profile-section__title-link:hover,
+a.profile-section__title-link:focus-visible {
+  color: var(--color-text-primary);
+}
+
+.profile-section__settings {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: 0.15rem;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.profile-section__settings:hover,
+.profile-section__settings:focus-visible {
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  color: var(--color-text-primary);
+}
+
 .profile-posts {
   display: flex;
   gap: var(--space-4);
@@ -1574,6 +1604,26 @@ button.profile-header__stat:focus-visible {
   font-size: 0.95rem;
   font-weight: 700;
   line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.profile-post-card h3 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.profile-post-card h3 a:hover,
+.profile-post-card h3 a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.profile-post-card__thumb--empty {
+  background:
+    linear-gradient(160deg, var(--color-neutral-100), var(--color-neutral-200));
 }
 
 .profile-post-card__meta {
@@ -2105,5 +2155,215 @@ button.profile-header__stat:focus-visible {
   body.page-home:has(.app-shell--audio-dock) .profile-jump-feed,
   body.page-profile:has(.app-shell--audio-dock) .profile-jump-feed {
     bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.profile-posts--list {
+  flex-direction: column;
+  margin-top: var(--space-5);
+}
+
+.profile-posts--list .profile-post-card {
+  flex: none;
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  grid-template-areas:
+    "thumb title"
+    "thumb meta";
+  gap: 0.2rem var(--space-4);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+}
+
+.profile-posts--list .profile-post-card__thumb {
+  grid-area: thumb;
+  margin-bottom: 0;
+}
+
+.profile-posts--list .profile-post-card h3 {
+  grid-area: title;
+  margin: 0;
+  align-self: end;
+}
+
+.profile-posts--list .profile-post-card__meta {
+  grid-area: meta;
+  align-self: start;
+}
+
+.popular-posts-editor__intro {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.popular-posts-editor__count {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.popular-posts-editor__list {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.popular-posts-editor__row {
+  display: grid;
+  grid-template-columns: auto auto 6rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-page);
+}
+
+.popular-posts-editor__row.is-selected {
+  border-color: color-mix(in srgb, var(--color-brand-primary) 45%, var(--color-neutral-200));
+  background: color-mix(in srgb, var(--color-brand-primary) 6%, var(--color-bg-page));
+}
+
+.popular-posts-editor__row.is-drop-target {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 1px;
+}
+
+.popular-posts-editor__handle {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  color: var(--color-text-secondary);
+  cursor: grab;
+}
+
+.popular-posts-editor__handle:active {
+  cursor: grabbing;
+}
+
+.popular-posts-editor__check {
+  display: inline-grid;
+  place-items: center;
+}
+
+.popular-posts-editor__check input {
+  width: 1.05rem;
+  height: 1.05rem;
+  accent-color: var(--color-brand-primary);
+}
+
+.popular-posts-editor__thumb {
+  width: 6rem;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-neutral-100);
+}
+
+.popular-posts-editor__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.popular-posts-editor__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.popular-posts-editor__title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.popular-posts-editor__meta {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.popular-posts-editor__move {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.popular-posts-editor__move button {
+  width: 1.7rem;
+  height: 1.45rem;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.popular-posts-editor__move button:hover:not(:disabled),
+.popular-posts-editor__move button:focus-visible:not(:disabled) {
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+}
+
+.popular-posts-editor__move button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.popular-posts-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.popular-posts-editor__error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.88rem;
+}
+
+.popular-posts-editor__saved {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.88rem;
+}
+
+.popular-posts-editor__saved a {
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .profile-posts--list .profile-post-card {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "thumb"
+      "title"
+      "meta";
+  }
+
+  .popular-posts-editor__row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+  }
+
+  .popular-posts-editor__thumb {
+    display: none;
   }
 }

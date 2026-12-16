@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { expireCancelledMembership } from "@/lib/seller/membership";
 import { resolveSpecialRequestsAvailable, resolveSpecialRequestsEnabled } from "@/lib/seller/service-requests-store";
 import { getSessionUser } from "@/lib/session";
+import { loadPopularPostSet, type PopularPostSet } from "@/lib/feed/popular-posts";
 import { readFeedAudios } from "@/lib/feed/read-audios";
 import type { FeedAuthor, FeedItem, FeedMedia } from "@/types/feed/feed";
 import type {
@@ -408,6 +409,18 @@ export async function getProfileData(slug: string): Promise<ProfileData | null> 
       }
 
       const base = profileFromDbRow(dbRow, feedPosts);
+      try {
+        const popular = await loadPopularPostSet(
+          dbProfile.userId,
+          creator?.id ?? null,
+          dbRow.popularPostsJson,
+        );
+        if (popular.featured.length > 0) {
+          base.popular_posts = popular.featured;
+        }
+      } catch (popularError) {
+        console.error("getProfileData: popular posts failed", popularError);
+      }
       const liveStats = await liveStatsPromise;
       base.stats.followers = liveStats.followers.toLocaleString();
       base.stats.following = liveStats.following;
@@ -475,4 +488,20 @@ export async function getProfileData(slug: string): Promise<ProfileData | null> 
   }
 
   return null;
+}
+
+/** Ranked posts for the public list and the owner's picker. */
+export async function getPopularPostBundle(slug: string): Promise<PopularPostSet | null> {
+  const dbProfile = await getDbUserProfile(slug).catch((error) => {
+    console.error("getPopularPostBundle: UserProfile lookup failed", error);
+    return null;
+  });
+  if (!dbProfile) return null;
+
+  const creator = await prisma.creatorUser.findFirst({
+    where: { OR: [{ slug: dbProfile.slug ?? slug }, { userId: dbProfile.userId }] },
+    select: { id: true },
+  });
+
+  return loadPopularPostSet(dbProfile.userId, creator?.id ?? null, dbProfile.popularPostsJson);
 }

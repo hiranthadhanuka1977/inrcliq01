@@ -65,10 +65,18 @@ function ProfileViewContent({ profile }: { profile: ProfileData }) {
               <>
                 {hasPopular && !hasFeed ? (
                   <div id="profile-feed">
-                    <ProfilePopularPosts posts={profile.popular_posts} />
+                    <ProfilePopularPosts
+                      posts={profile.popular_posts}
+                      slug={profile.slug}
+                      isOwn={Boolean(profile.is_own)}
+                    />
                   </div>
                 ) : hasPopular ? (
-                  <ProfilePopularPosts posts={profile.popular_posts} />
+                  <ProfilePopularPosts
+                    posts={profile.popular_posts}
+                    slug={profile.slug}
+                    isOwn={Boolean(profile.is_own)}
+                  />
                 ) : null}
 
                 {hasFeed ? (
