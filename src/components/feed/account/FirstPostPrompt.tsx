@@ -130,6 +130,81 @@ type FeelingPick = {
   label: string;
 };
 
+type AudienceId = "public" | "friends" | "close_friends" | "exclude" | "include";
+type AudiencePicker = "close_friends" | "exclude" | "include";
+
+const AUDIENCE_STORAGE_KEY = "inrcliq.composer.defaultAudience";
+
+const AUDIENCE_OPTIONS: {
+  id: AudienceId;
+  label: string;
+  detail: string;
+  action?: { picker: AudiencePicker; label: string };
+}[] = [
+  { id: "public", label: "Public", detail: "Anyone on or off InrCliq can see this post" },
+  { id: "friends", label: "Friends", detail: "Your friends on InrCliq" },
+  {
+    id: "close_friends",
+    label: "Close Friends",
+    detail: "Only people on your close friends list",
+    action: { picker: "close_friends", label: "Create your list" },
+  },
+  {
+    id: "exclude",
+    label: "Don't show to…",
+    detail: "Friends you leave out won't see this post",
+    action: { picker: "exclude", label: "Select friends" },
+  },
+  {
+    id: "include",
+    label: "Only show to…",
+    detail: "Only the friends you pick can see this post",
+    action: { picker: "include", label: "Select friends" },
+  },
+];
+
+function isAudienceId(value: unknown): value is AudienceId {
+  return AUDIENCE_OPTIONS.some((option) => option.id === value);
+}
+
+function audienceLabel(id: AudienceId) {
+  if (id === "exclude") return "Don't show to…";
+  if (id === "include") return "Only show to…";
+  return AUDIENCE_OPTIONS.find((option) => option.id === id)?.label ?? "Public";
+}
+
+function AudienceGlyph({ id }: { id: AudienceId }) {
+  if (id === "friends" || id === "include") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M9 11a3.2 3.2 0 1 0-3.2-3.2A3.2 3.2 0 0 0 9 11Zm6.2.4a2.7 2.7 0 1 0-2.7-2.7 2.7 2.7 0 0 0 2.7 2.7ZM9 12.6c-2.8 0-6 1.4-6 3.5V18h8.2v-1.6c0-1.2.5-2.3 1.4-3.1-1-.5-2.2-.7-3.6-.7Zm6.2.6c-.4 0-.9 0-1.3.1 1.5.8 2.4 1.9 2.4 3.2V18H21v-1.3c0-1.9-2.6-3.5-5.8-3.5Z" />
+      </svg>
+    );
+  }
+  if (id === "close_friends") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 17.3 6.2 20.4l1.1-6.4L3 9.6l6.5-.9L12 2.8l2.5 5.9 6.5.9-4.3 4.4 1.1 6.4L12 17.3Z" />
+      </svg>
+    );
+  }
+  if (id === "exclude") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" />
+        <circle cx="12" cy="12" r="2.4" />
+        <path d="m5 19 14-14" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3c2.4 2.6 3.6 5.6 3.6 9s-1.2 6.4-3.6 9c-2.4-2.6-3.6-5.6-3.6-9S9.6 5.6 12 3Z" />
+    </svg>
+  );
+}
+
 type ComposerItemStatus = "checking" | "uploading" | "preparing" | "retrying" | "processing" | "ready";
 
 /** A photo, video, or GIF in the post, kept in the order it will appear in the feed. */
@@ -296,15 +371,18 @@ function itemLabel(item: ComposerItem, index: number) {
 function ComposerItemProgress({ item }: { item: ComposerItem }) {
   if (item.status === "ready" && !item.posterUploading) return null;
   const savingThumbnail = item.status === "ready";
+  const label = savingThumbnail ? "Saving thumbnail…" : itemStatusLabel(item);
+  const barOnly = item.status === "checking";
   const indeterminate =
     savingThumbnail || item.kind !== "video" || item.status === "preparing" || item.status === "processing";
   return (
     <div
-      className={`composer-video__status${item.status === "retrying" ? " is-paused" : ""}`}
+      className={`composer-video__status${item.status === "retrying" ? " is-paused" : ""}${barOnly ? " composer-video__status--bar" : ""}`}
       role="status"
       aria-live="polite"
+      aria-label={label}
     >
-      <span className="composer-video__label">{savingThumbnail ? "Saving thumbnail…" : itemStatusLabel(item)}</span>
+      <span className={barOnly ? "sr-only" : "composer-video__label"}>{label}</span>
       <span className="composer-video__track" aria-hidden="true">
         <span
           className={`composer-video__fill${indeterminate ? " is-indeterminate" : ""}`}
@@ -547,6 +625,18 @@ export default function FirstPostPrompt({
   const [savingEdit, setSavingEdit] = useState(false);
   const [publishedHref, setPublishedHref] = useState<string | null>(null);
   const [panel, setPanel] = useState<ComposerPanel>(null);
+  const [audienceId, setAudienceId] = useState<AudienceId>("public");
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const [audiencePicker, setAudiencePicker] = useState<AudiencePicker | null>(null);
+  const [audienceDefault, setAudienceDefault] = useState(false);
+  const [audienceLists, setAudienceLists] = useState<Record<AudiencePicker, TaggedPerson[]>>({
+    close_friends: [],
+    exclude: [],
+    include: [],
+  });
+  const [audienceQuery, setAudienceQuery] = useState("");
+  const [audiencePeople, setAudiencePeople] = useState<TaggedPerson[]>([]);
+  const [audiencePeopleLoading, setAudiencePeopleLoading] = useState(false);
 
   const [items, setItems] = useState<ComposerItem[]>(() => (editItem ? composerItemsFromPost(editItem) : []));
   const [audioClips, setAudioClips] = useState<ComposerAudio[]>(() =>
@@ -601,6 +691,8 @@ export default function FirstPostPrompt({
   const [gifs, setGifs] = useState<GifItem[]>([]);
   const [gifsLoading, setGifsLoading] = useState(false);
   const [exclusiveContent, setExclusiveContent] = useState(() => Boolean(editItem?.members_only));
+  const [exclusiveMenuOpen, setExclusiveMenuOpen] = useState(false);
+  const exclusiveMenuRef = useRef<HTMLDivElement>(null);
   const [crossPostPlatforms, setCrossPostPlatforms] = useState<Record<CrossPostPlatformId, boolean>>({
     facebook: false,
     instagram: false,
@@ -711,6 +803,15 @@ export default function FirstPostPrompt({
   }, [mediaEditorOpen]);
 
   useEffect(() => {
+    if (!exclusiveMenuOpen) return;
+    function onPointerDown(event: MouseEvent) {
+      if (!exclusiveMenuRef.current?.contains(event.target as Node)) setExclusiveMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [exclusiveMenuOpen]);
+
+  useEffect(() => {
     if (mediaEditorOpen) {
       mediaEditorWasOpenRef.current = true;
       return;
@@ -735,6 +836,57 @@ export default function FirstPostPrompt({
     if (!body) return;
     body.scrollTo({ top: body.scrollHeight, behavior: "smooth" });
   }, [panel, isModal]);
+
+  useEffect(() => {
+    if (!isModal) return;
+    try {
+      const raw = window.localStorage.getItem(AUDIENCE_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        asDefault?: boolean;
+        id?: unknown;
+        lists?: Partial<Record<AudiencePicker, TaggedPerson[]>>;
+      };
+      if (!parsed.asDefault || !isAudienceId(parsed.id)) return;
+      setAudienceId(parsed.id);
+      setAudienceDefault(true);
+      setAudienceLists((current) => ({
+        close_friends: parsed.lists?.close_friends ?? current.close_friends,
+        exclude: parsed.lists?.exclude ?? current.exclude,
+        include: parsed.lists?.include ?? current.include,
+      }));
+    } catch {
+      /* Ignore a bad saved audience and keep Public. */
+    }
+  }, [isModal]);
+
+  useEffect(() => {
+    if (!audiencePicker) return;
+    const q = audienceQuery.trim();
+    if (q.length < 1) {
+      setAudiencePeople([]);
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setAudiencePeopleLoading(true);
+      try {
+        const res = await fetch(`/api/feed/people?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
+        const data = (await res.json()) as { results?: TaggedPerson[] };
+        setAudiencePeople(data.results ?? []);
+      } catch {
+        if (!controller.signal.aborted) setAudiencePeople([]);
+      } finally {
+        setAudiencePeopleLoading(false);
+      }
+    }, 220);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [audiencePicker, audienceQuery]);
 
   useEffect(() => {
     if (panel !== "tag") return;
@@ -1424,6 +1576,41 @@ export default function FirstPostPrompt({
     setCrossPostPlatforms((current) => ({ ...current, [id]: !current[id] }));
   }
 
+  function rememberAudience(next: {
+    id?: AudienceId;
+    asDefault?: boolean;
+    lists?: Record<AudiencePicker, TaggedPerson[]>;
+  }) {
+    const id = next.id ?? audienceId;
+    const asDefault = next.asDefault ?? audienceDefault;
+    const lists = next.lists ?? audienceLists;
+    if (next.id) setAudienceId(next.id);
+    if (next.asDefault !== undefined) setAudienceDefault(next.asDefault);
+    if (next.lists) setAudienceLists(next.lists);
+    try {
+      if (!asDefault) {
+        window.localStorage.removeItem(AUDIENCE_STORAGE_KEY);
+        return;
+      }
+      window.localStorage.setItem(
+        AUDIENCE_STORAGE_KEY,
+        JSON.stringify({ asDefault: true, id, lists }),
+      );
+    } catch {
+      /* Storage can be blocked; the choice still applies to this post. */
+    }
+  }
+
+  function toggleAudienceFriend(person: TaggedPerson) {
+    if (!audiencePicker) return;
+    const current = audienceLists[audiencePicker];
+    const nextList = current.some((entry) => entry.id === person.id)
+      ? current.filter((entry) => entry.id !== person.id)
+      : [...current, person];
+    const lists = { ...audienceLists, [audiencePicker]: nextList };
+    rememberAudience({ lists, id: audiencePicker });
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
@@ -1455,6 +1642,13 @@ export default function FirstPostPrompt({
             slug: person.slug,
           })),
           membersOnly: verified ? exclusiveContent : false,
+          audience: {
+            id: audienceId,
+            friendIds:
+              audienceId === "close_friends" || audienceId === "exclude" || audienceId === "include"
+                ? audienceLists[audienceId].map((person) => person.id)
+                : [],
+          },
           audio: audioClips.some((clip) => clip.url)
             ? {
                 clips: audioClips
@@ -1732,9 +1926,11 @@ export default function FirstPostPrompt({
         </button>
       </div>
       {isModal ? (
-        <h2 id={titleId} className="first-post-prompt__title" hidden={mediaEditorOpen}>
-          {isEditing ? "Edit post" : "Create post"}
-        </h2>
+        <div className="first-post-prompt__title-row" hidden={mediaEditorOpen}>
+          <h2 id={titleId} className="first-post-prompt__title">
+            {isEditing ? "Edit post" : "Create post"}
+          </h2>
+        </div>
       ) : (
         <>
           <p className="first-post-prompt__eyebrow" hidden={mediaEditorOpen}>
@@ -1748,7 +1944,192 @@ export default function FirstPostPrompt({
           </p>
         </>
       )}
-      <form className="first-post-prompt__form" onSubmit={(event) => void submit(event)} hidden={mediaEditorOpen}>
+      {isModal && !mediaEditorOpen && !audienceOpen ? (
+        <button
+          type="button"
+          className="composer-audience"
+          aria-haspopup="dialog"
+          aria-expanded={audienceOpen}
+          onClick={() => {
+            setAudiencePicker(null);
+            setAudienceOpen(true);
+          }}
+        >
+          <span className="composer-audience__glyph">
+            <AudienceGlyph id={audienceId} />
+          </span>
+          <span className="composer-audience__label">{audienceLabel(audienceId)}</span>
+          <svg className="composer-audience__chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 10l5 5 5-5H7Z" />
+          </svg>
+        </button>
+      ) : null}
+      {isModal && audienceOpen && !mediaEditorOpen ? (
+        <section className="composer-audience-panel" role="dialog" aria-labelledby={`${titleId}-audience`}>
+          {audiencePicker ? (
+            <>
+              <header className="composer-audience-panel__head">
+                <button
+                  type="button"
+                  className="composer-audience-panel__back"
+                  aria-label="Back"
+                  onClick={() => {
+                    setAudiencePicker(null);
+                    setAudienceQuery("");
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M15 6 9 12l6 6" />
+                  </svg>
+                </button>
+                <div>
+                  <h2 id={`${titleId}-audience`} className="composer-audience-panel__title">
+                    {audiencePicker === "close_friends" ? "Close Friends" : "Select friends"}
+                  </h2>
+                  <p className="composer-audience-panel__subtitle">
+                    {audienceLists[audiencePicker].length
+                      ? `${audienceLists[audiencePicker].length} selected`
+                      : "Search people you follow"}
+                  </p>
+                </div>
+              </header>
+              <label className="sr-only" htmlFor={`${titleId}-audience-search`}>
+                Search friends
+              </label>
+              <input
+                id={`${titleId}-audience-search`}
+                className="composer-audience-panel__search"
+                placeholder="Search friends"
+                value={audienceQuery}
+                onChange={(event) => setAudienceQuery(event.target.value)}
+              />
+              <ul className="composer-audience-panel__people">
+                {audiencePeople.map((person) => {
+                  const selected = audienceLists[audiencePicker].some((entry) => entry.id === person.id);
+                  return (
+                    <li key={person.id}>
+                      <button
+                        type="button"
+                        className={`composer-person${selected ? " is-selected" : ""}`}
+                        aria-pressed={selected}
+                        onClick={() => toggleAudienceFriend(person)}
+                      >
+                        <span
+                          className="composer-person__avatar"
+                          style={{ "--story-color": person.avatarColor } as CSSProperties}
+                        >
+                          {person.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={person.avatarUrl} alt="" />
+                          ) : (
+                            person.avatarInitials
+                          )}
+                        </span>
+                        <span className="composer-person__copy">
+                          <strong>{person.name}</strong>
+                          <span>@{person.handle}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {!audiencePeopleLoading && audienceQuery.trim() && audiencePeople.length === 0 ? (
+                <p className="composer-audience-panel__empty">No friends match that search.</p>
+              ) : null}
+              {!audienceQuery.trim() && audienceLists[audiencePicker].length === 0 ? (
+                <p className="composer-audience-panel__empty">Search to add friends to this list.</p>
+              ) : null}
+              <button
+                type="button"
+                className="btn btn--primary btn--sm composer-audience-panel__done"
+                onClick={() => {
+                  setAudiencePicker(null);
+                  setAudienceQuery("");
+                }}
+              >
+                Done
+              </button>
+            </>
+          ) : (
+            <>
+              <header className="composer-audience-panel__head">
+                <button
+                  type="button"
+                  className="composer-audience-panel__back"
+                  aria-label="Back to post"
+                  onClick={() => setAudienceOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M15 6 9 12l6 6" />
+                  </svg>
+                </button>
+                <div>
+                  <h2 id={`${titleId}-audience`} className="composer-audience-panel__title">
+                    Who can see your post?
+                  </h2>
+                  <p className="composer-audience-panel__subtitle">
+                    Your post will show up in Feed, on your profile and in search results.
+                  </p>
+                </div>
+              </header>
+              <ul className="composer-audience-panel__options" role="radiogroup" aria-label="Who can see your post?">
+                {AUDIENCE_OPTIONS.map((option) => {
+                  const selected = audienceId === option.id;
+                  const picked =
+                    option.action && audienceLists[option.action.picker].length
+                      ? audienceLists[option.action.picker].length
+                      : 0;
+                  return (
+                    <li key={option.id}>
+                      <label className={`composer-audience-option${selected ? " is-selected" : ""}`}>
+                        <input
+                          type="radio"
+                          name="post-audience"
+                          value={option.id}
+                          checked={selected}
+                          onChange={() => rememberAudience({ id: option.id })}
+                        />
+                        <span className="composer-audience-option__glyph">
+                          <AudienceGlyph id={option.id} />
+                        </span>
+                        <span className="composer-audience-option__copy">
+                          <strong>{option.label}</strong>
+                          <span>{option.detail}</span>
+                          {option.action ? (
+                            <button
+                              type="button"
+                              className="composer-audience-option__link"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                rememberAudience({ id: option.id });
+                                setAudiencePicker(option.action?.picker ?? null);
+                              }}
+                            >
+                              {picked ? `${option.action.label} (${picked})` : option.action.label}
+                            </button>
+                          ) : null}
+                        </span>
+                        <span className="composer-audience-option__radio" aria-hidden="true" />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              <label className="composer-audience-panel__default">
+                <span>Set as default audience.</span>
+                <input
+                  type="checkbox"
+                  checked={audienceDefault}
+                  onChange={(event) => rememberAudience({ asDefault: event.target.checked })}
+                />
+              </label>
+            </>
+          )}
+        </section>
+      ) : null}
+      <form className="first-post-prompt__form" onSubmit={(event) => void submit(event)} hidden={mediaEditorOpen || audienceOpen}>
         <div className="first-post-prompt__body" ref={composerBodyRef}>
         <label className="sr-only" htmlFor={textId}>
           {isEditing ? "Edit post" : isModal ? "Post" : "First post"}
@@ -2114,7 +2495,7 @@ export default function FirstPostPrompt({
 
         <div className="add-to-post">
           <span className="add-to-post__label">
-            Add to your post
+            <span className="add-to-post__label-text">Add to your post</span>
             <span className="help-tip add-to-post__help">
               <button
                 type="button"
@@ -2211,50 +2592,86 @@ export default function FirstPostPrompt({
         {renderMediaWarnings(!mediaEditorOpen)}
 
         {error ? <p className="first-post-prompt__error">{error}</p> : null}
-        {verified ? (
-          <div className="composer-exclusive-wrap">
-            <label className="composer-exclusive">
-              <input
-                type="checkbox"
-                checked={exclusiveContent}
-                onChange={(event) => setExclusiveContent(event.target.checked)}
-                disabled={submitting}
-                aria-describedby={exclusiveHintId}
-              />
-              <strong>Exclusive content</strong>
-            </label>
-            <span id={exclusiveHintId} className="composer-exclusive__tip" role="tooltip">
-              Only subscribers can unlock this post.
-            </span>
-          </div>
-        ) : null}
-        {isEditing ? null : (
-        <fieldset className="composer-crosspost">
-          <legend className="composer-crosspost__legend">Also push to</legend>
-          <p className="composer-crosspost__hint">
-            Select other platforms to share this post. Cross-posting is not live yet.
-          </p>
-          <div className="composer-crosspost__platforms" role="group" aria-label="Cross-post platforms">
-            {CROSS_POST_PLATFORMS.map((platform) => {
-              const selected = crossPostPlatforms[platform.id];
-              return (
-                <button
-                  key={platform.id}
-                  type="button"
-                  className={`composer-crosspost__platform${selected ? " is-selected" : ""}`}
-                  aria-pressed={selected}
-                  disabled={submitting}
-                  onClick={() => toggleCrossPostPlatform(platform.id)}
-                >
-                  <span className="composer-crosspost__platform-icon">{platform.icon}</span>
-                  {platform.label}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-        )}
         <div className="first-post-prompt__meta">
+          <div className="composer-footer-tools">
+            {isEditing ? null : (
+            <div className="composer-crosspost" role="group" aria-label="Also push to. Cross-posting is not live yet.">
+              <span className="composer-crosspost__legend">Also push to</span>
+              {CROSS_POST_PLATFORMS.map((platform) => {
+                const selected = crossPostPlatforms[platform.id];
+                return (
+                  <button
+                    key={platform.id}
+                    type="button"
+                    className={`composer-crosspost__platform${selected ? " is-selected" : ""}`}
+                    aria-pressed={selected}
+                    aria-label={`${platform.label}. Cross-posting is not live yet.`}
+                    title={`${platform.label}. Cross-posting is not live yet.`}
+                    disabled={submitting}
+                    onClick={() => toggleCrossPostPlatform(platform.id)}
+                  >
+                    <span className="composer-crosspost__platform-icon">{platform.icon}</span>
+                  </button>
+                );
+              })}
+            </div>
+            )}
+            {verified ? (
+            <div className="composer-exclusive-wrap" ref={exclusiveMenuRef}>
+              <button
+                type="button"
+                className={`composer-exclusive${exclusiveContent ? " is-on" : ""}`}
+                aria-haspopup="listbox"
+                aria-expanded={exclusiveMenuOpen}
+                aria-describedby={exclusiveHintId}
+                disabled={submitting}
+                onClick={() => setExclusiveMenuOpen((open) => !open)}
+              >
+                <strong>{exclusiveContent ? "Exclusive" : "Standard"}</strong>
+                <svg className="composer-exclusive__chevron" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 10l5 5 5-5H7Z" />
+                </svg>
+              </button>
+              <span id={exclusiveHintId} className="composer-exclusive__tip" role="tooltip">
+                Only subscribers can unlock this post.
+              </span>
+              {exclusiveMenuOpen ? (
+                <ul className="composer-exclusive__menu" role="listbox" aria-label="Post access">
+                  <li>
+                    <button
+                      type="button"
+                      className={`composer-exclusive__option${!exclusiveContent ? " is-selected" : ""}`}
+                      role="option"
+                      aria-selected={!exclusiveContent}
+                      onClick={() => {
+                        setExclusiveContent(false);
+                        setExclusiveMenuOpen(false);
+                      }}
+                    >
+                      <strong>Standard</strong>
+                      <span>Anyone who can see this post</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      className={`composer-exclusive__option${exclusiveContent ? " is-selected" : ""}`}
+                      role="option"
+                      aria-selected={exclusiveContent}
+                      onClick={() => {
+                        setExclusiveContent(true);
+                        setExclusiveMenuOpen(false);
+                      }}
+                    >
+                      <strong>Exclusive</strong>
+                      <span>Only subscribers can unlock this post</span>
+                    </button>
+                  </li>
+                </ul>
+              ) : null}
+            </div>
+            ) : null}
+          </div>
           <div className="first-post-prompt__actions">
             {isModal ? null : (
               <button type="button" className="first-post-prompt__later" onClick={() => dismiss(false)}>

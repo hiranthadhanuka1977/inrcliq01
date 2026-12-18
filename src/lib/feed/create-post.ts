@@ -186,6 +186,20 @@ function legacyMediaFields(items: FeedMediaItem[]) {
   return { type: items.length > 1 ? ("collage" as const) : ("image" as const), images, videoUrl: null };
 }
 
+const AUDIENCE_IDS = ["public", "friends", "close_friends", "exclude", "include"] as const;
+
+function parseAudience(value: unknown): NonNullable<FeedMedia["audience"]> | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const row = value as { id?: unknown; friendIds?: unknown };
+  if (typeof row.id !== "string" || !AUDIENCE_IDS.includes(row.id as (typeof AUDIENCE_IDS)[number])) {
+    return undefined;
+  }
+  const friendIds = Array.isArray(row.friendIds)
+    ? row.friendIds.filter((id): id is string => typeof id === "string" && id.trim().length > 0).slice(0, 50)
+    : [];
+  return { id: row.id as NonNullable<FeedMedia["audience"]>["id"], friendIds };
+}
+
 function buildMediaJson(payload: {
   type: FeedMedia["type"] | null;
   images: FeedMedia["images"];
@@ -285,6 +299,8 @@ async function assembleOwnPostWrite(userId: string, raw: unknown): Promise<PostW
   const location = parseLocation(payload.location);
   const tagged = parseTagged(payload.tagged);
   const media = buildMediaJson({ type: mediaType, images, videoUrl, items, feeling, location, tagged });
+  const audience = parseAudience(payload.audience);
+  if (media && audience) media.audience = audience;
   const wantsExclusive =
     payload.membersOnly === true ||
     payload.members_only === true ||

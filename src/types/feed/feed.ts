@@ -79,6 +79,11 @@ export interface FeedMedia {
     handle: string;
     slug: string | null;
   }[];
+  /** Who can see the post. Optional so older posts stay unchanged. */
+  audience?: {
+    id: "public" | "friends" | "close_friends" | "exclude" | "include";
+    friendIds?: string[];
+  };
 }
 
 export interface FeedEngagement {
