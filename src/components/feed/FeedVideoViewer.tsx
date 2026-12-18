@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import PostText from "@/components/feed/PostText";
 import ShareIcon from "@/components/feed/ShareIcon";
 import FeedReactionButton, { type FeedReactionId } from "@/components/feed/FeedReactionButton";
 import { useDialogA11y } from "@/lib/accessibility/useDialogA11y";
+import { visiblePostTags } from "@/lib/feed/post-text";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
 import {
   countSampleComments,
@@ -721,16 +723,20 @@ export default function FeedVideoViewer({
           </header>
 
           <div className="feed-video-viewer__body">
-            {item.tags.length > 0 ? (
+            {visiblePostTags(item.text, item.tags).length > 0 ? (
               <div className="feed-video-viewer__tags">
-                {item.tags.map((tag) => (
+                {visiblePostTags(item.text, item.tags).map((tag) => (
                   <span key={tag} className="tag">
                     {tag}
                   </span>
                 ))}
               </div>
             ) : null}
-            {item.text ? <p className="feed-video-viewer__text">{item.text}</p> : null}
+            {item.text ? (
+              <p className="feed-video-viewer__text">
+                <PostText text={item.text} />
+              </p>
+            ) : null}
           </div>
 
           <div className="feed-video-viewer__actions" role="group" aria-label="Post actions">

@@ -1394,6 +1394,23 @@ a.nav-profile__dropdown-item {
   line-height: 1.65;
   color: var(--color-text-primary);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.post-hashtag,
+.feed-path-shell a.post-link {
+  color: var(--color-brand-primary);
+  font-weight: 650;
+}
+
+.feed-path-shell a.post-link {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.feed-path-shell a.post-link:hover,
+.feed-path-shell a.post-link:focus-visible {
+  color: var(--color-brand-primary-hover);
 }
 
 .post-tags {

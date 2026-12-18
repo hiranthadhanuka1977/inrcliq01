@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { normalizePostText } from "@/lib/feed/create-post";
+import { matchHashtags } from "@/lib/feed/post-text";
 import { FEED_CATEGORIES } from "@/lib/feed/feed";
 import { formatTimecode } from "@/lib/feed/audio-time";
 import type { FeedAudio, FeedMedia } from "@/types/feed/feed";
@@ -143,7 +144,7 @@ function toFieldErrors(issues: z.core.$ZodIssue[]): PartnerFieldError[] {
 }
 
 function normalizeTags(body: PartnerPostBody, text: string) {
-  const source = body.tags ?? text.match(/#[A-Za-z0-9_]{1,30}/g) ?? [];
+  const source = body.tags ?? matchHashtags(text).filter((tag) => TAG_PATTERN.test(tag));
   const seen = new Set<string>();
   const tags: string[] = [];
   for (const raw of source) {

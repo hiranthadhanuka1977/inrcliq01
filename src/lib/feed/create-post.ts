@@ -9,6 +9,7 @@ import type { ImageModerationBlock } from "@/lib/moderation/image-moderation-typ
 import { normalizeMediaTrim } from "@/lib/feed/media-trim";
 import { MAX_MEDIA_CAPTION_LENGTH, MAX_POST_AUDIO_ITEMS, MAX_POST_MEDIA_ITEMS } from "@/lib/feed/media-limits";
 import { DEFAULT_AUDIO_THEME } from "@/lib/feed/audio-theme";
+import { hashtagsInText } from "@/lib/feed/post-text";
 import type { FeedAudio, FeedMedia, FeedMediaItem } from "@/types/feed/feed";
 
 const MAX_TEXT_LENGTH = 2000;
@@ -18,8 +19,7 @@ function newId() {
 }
 
 function tagsFromText(text: string) {
-  const matches = text.match(/#[a-z0-9_]+/gi) ?? [];
-  return [...new Set(matches.map((tag) => tag.slice(1).toLowerCase()))].slice(0, 8);
+  return hashtagsInText(text).slice(0, 8);
 }
 
 export function normalizePostText(value: unknown) {

@@ -10,6 +10,7 @@ import { useAudioPlaybackItem, type AudioFeedContentType } from "@/context/feed/
 import FeedVideoViewer from "@/components/feed/FeedVideoViewer";
 import FollowButton from "@/components/feed/FollowButton";
 import FeedReactionButton, { type FeedReactionId } from "@/components/feed/FeedReactionButton";
+import PostText from "@/components/feed/PostText";
 import ShareIcon from "@/components/feed/ShareIcon";
 import type { FeedAudio, FeedItem, FeedMedia, FeedMediaItem } from "@/types/feed/feed";
 import { formatCount } from "@/lib/feed/format";
@@ -18,6 +19,7 @@ import { trimmedVideoSrc } from "@/lib/feed/media-trim";
 import { resolveAuthorProfileSlug } from "@/lib/feed/profile-slugs";
 import { getCaptionsEnabled, setCaptionTarget, setCaptionsEnabled, useCaptionsEnabled } from "@/lib/feed/captions";
 import { getFeedPreviewMuted, setFeedPreviewMuted, useFeedPreviewMuted } from "@/lib/feed/preview-mute";
+import { visiblePostTags } from "@/lib/feed/post-text";
 import { isPlayableVideoMedia, SAMPLE_FEED_VIDEO_URL } from "@/lib/feed/sample-video";
 
 function canOpenMediaViewer(media: NonNullable<FeedItem["media"]>, membersOnly?: boolean): boolean {
@@ -1014,6 +1016,7 @@ export default function FeedPost({
 
   const name = <strong className="post-head__name">{author.name}</strong>;
   const context = formatPostContext(item.media);
+  const displayTags = visiblePostTags(item.text, item.tags);
 
   return (
     <article className="post post--simple">
@@ -1176,16 +1179,20 @@ export default function FeedPost({
       </div>
 
       <div className="post__body">
-        {item.tags.length > 0 ? (
+        {displayTags.length > 0 ? (
           <div className="post-tags">
-            {item.tags.map((tag) => (
+            {displayTags.map((tag) => (
               <span key={tag} className="tag">
                 {tag}
               </span>
             ))}
           </div>
         ) : null}
-        {item.text ? <p>{item.text}</p> : null}
+        {item.text ? (
+          <p>
+            <PostText text={item.text} />
+          </p>
+        ) : null}
         {foldAudioIntoCollage ? (
           <MediaMosaic
             items={visualItems}
